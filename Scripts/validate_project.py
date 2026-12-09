@@ -35,17 +35,20 @@ else:
             errors.append(f"Required Unreal module dependency missing: {module}")
 
 for header in (ROOT / "Source/HauntedKingdom/Public").glob("*.h"):
-    text = header.read_text(encoding="utf-8")
-    generated = re.search(r'#include\s+"([^"]+\.generated\.h)"', text)
+    source = header.read_text(encoding="utf-8")
+    generated = re.search(r'#include\s+"([^"]+\.generated\.h)"', source)
+    includes = re.findall(r'^#include\s+"[^"]+"', source, flags=re.MULTILINE)
     if not generated:
         errors.append(f"{header.relative_to(ROOT)} has no generated.h include.")
-    elif not text.rstrip().endswith("#endif") and text.find(generated.group(0)) < 0:
-        errors.append(f"{header.relative_to(ROOT)} generated header include check failed.")
+    elif not includes or includes[-1] != generated.group(0):
+        errors.append(f"{header.relative_to(ROOT)} must include its generated.h last.")
 
-for source in (ROOT / "Source/HauntedKingdom/Private").glob("*.cpp"):
-    text = source.read_text(encoding="utf-8")
-    if "\x00" in text:
-        errors.append(f"{source.relative_to(ROOT)} contains a NUL byte.")
+for source_path in (ROOT / "Source/HauntedKingdom/Private").glob("*.cpp"):
+    source = source_path.read_text(encoding="utf-8")
+    if "\x00" in source:
+        errors.append(f"{source_path.relative_to(ROOT)} contains a NUL byte.")
+    if r"\\n" in source:
+        errors.append(f"{source_path.relative_to(ROOT)} contains a literal backslash-n sequence.")
 
 if errors:
     print("Project validation FAILED:")
