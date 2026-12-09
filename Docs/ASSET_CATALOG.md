@@ -4,6 +4,10 @@
 
 > Important: this is an asset acquisition manifest, not a claim that the binary assets have already been downloaded or imported. The repository stores links and integration guidance, not large third-party asset archives.
 
+## Bulk environment asset library — 1,500 meshes + 22 textures
+
+A second, deliberately stylized environment library is indexed separately in [Scripts/kenney_cc0_asset_manifest.csv](../Scripts/kenney_cc0_asset_manifest.csv). It contains 1,500 individual GLB static meshes and 22 shared PNG textures from 15 Kenney kits, pinned to source commit `3694c6879e487c108f55677be7dd2ca75b07cc3b`. The source mirror describes the library as Kenney CC0. The downloadable bundle is built by [the local downloader](../Scripts/download_kenney_cc0_bundle.py) or the [GitHub Actions workflow](../.github/workflows/build-kenney-asset-bundle.yml). Read [the bulk import guide](BULK_ASSET_IMPORT.md). The collection is stylized low-poly art; keep it visually separate from realistic scanned hero assets.
+
 ## Priority 1 — high-value realistic assets
 
 | Priority | Asset | Intended use | Source / licence |
