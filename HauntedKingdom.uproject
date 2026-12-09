@@ -1,0 +1,13 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.9",
+  "Category": "Games",
+  "Description": "A cinematic open-world horror adventure set in a haunted kingdom.",
+  "Modules": [
+    {
+      "Name": "HauntedKingdom",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}
