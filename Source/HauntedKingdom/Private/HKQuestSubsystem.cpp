@@ -46,7 +46,7 @@ bool UHKQuestSubsystem::AddObjectiveProgress(FName QuestId, FName ObjectiveId, i
     if (!Objective) return false;
 
     int32& Current = Record->ObjectiveCounts.FindOrAdd(ObjectiveId, 0);
-    Current = FMath::Clamp(Current + Amount, 0, Objective->RequiredCount);
+    Current = (Amount >= Objective->RequiredCount - Current) ? Objective->RequiredCount : Current + Amount;
     Record->bCompleted = HasAllObjectivesCompleted(QuestId);
     OnQuestChanged.Broadcast(QuestId);
     return true;
