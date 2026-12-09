@@ -1,0 +1,5 @@
+#include "HKAtmosphereActor.h"
+#include "Components/AudioComponent.h"
+AHKAtmosphereActor::AHKAtmosphereActor(){PrimaryActorTick.bCanEverTick=false;AmbientAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("AmbientAudio"));SetRootComponent(AmbientAudio);WindAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("WindAudio"));WindAudio->SetupAttachment(RootComponent);AmbientAudio->bAutoActivate=false;WindAudio->bAutoActivate=false;}
+void AHKAtmosphereActor::BeginPlay(){Super::BeginPlay();if(ForestAmbience){AmbientAudio->SetSound(ForestAmbience);AmbientAudio->FadeIn(FadeSeconds);}if(WindLoop){WindAudio->SetSound(WindLoop);WindAudio->FadeIn(FadeSeconds,0.45f);}}
+void AHKAtmosphereActor::SetStormActive(bool bActive){USoundBase* Desired=bActive?StormAmbience:ForestAmbience;if(!Desired)return;AmbientAudio->FadeOut(FadeSeconds,0.0f);AmbientAudio->SetSound(Desired);AmbientAudio->FadeIn(FadeSeconds,1.0f);}
