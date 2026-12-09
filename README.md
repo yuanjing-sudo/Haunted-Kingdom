@@ -1,60 +1,107 @@
 # Haunted Kingdom
 
-**Unreal Engine 5.9 · C++ · Third-person open-world horror adventure**
+**Unreal Engine 5.9 · C++ · Open-world horror adventure**
 
 A cursed kingdom built around a vast haunted castle, surrounded by deep forests, abandoned hamlets, pumpkin fields, graveyards, hidden passages and trap-filled underground dungeons.
 
-## C++ systems in this repository
+This project is designed around Unreal Engine's own world-building and rendering systems rather than attempting to replace them with a custom renderer.
+
+## Native Unreal systems enabled
+
+The project enables these engine plugins in `HauntedKingdom.uproject`:
+
+- **PCG** — native Procedural Content Generation graphs for biomes, foliage, rocks, paths, ruins, props and modular building placement.
+- **Niagara** — GPU/CPU particle effects for rain, drifting leaves, fireflies, embers, magic, dust, smoke and storm effects.
+- **Geometry Collection / Chaos** — fracture-enabled castle props, walls, debris and destructible set pieces.
+- **Water** — native water bodies and water rendering for rivers, lakes, swamps and flooded ruins.
+- **Landmass** — landscape brushes and procedural landscape shaping workflows.
+
+The renderer defaults enable **Lumen GI/reflections, Nanite, Virtual Shadow Maps, virtual texturing and mesh distance fields**. These features still need suitable project settings, hardware and assets; not every mesh should be Nanite and not every platform can run every feature at maximum quality.
+
+## Large-world architecture
+
+Use a **World Partition** map for the main kingdom. World Partition is a map-level Unreal feature, so the actual map must be created or converted in Unreal Editor; a C++ class or INI setting cannot turn a normal map asset into a World Partition map.
+
+Recommended editor setup:
+
+1. Create a new Open World level (or convert the main level to World Partition).
+2. Use a Landscape with several material layers: dark forest soil, wet mud, dead grass, stone, moss and corrupted ground.
+3. Enable World Partition streaming and build HLOD layers for distant castle silhouettes, villages, forest masses and mountain ranges.
+4. Add Data Layers for the castle grounds, villages, graveyards, forest regions, underground entrances and seasonal/event states.
+5. Use Landscape Splines for roads, paths, walls, rivers and bridges.
+6. Use PCG graphs with spatial bounds and partitioned generation so distant content can stream rather than loading every prop at once.
+7. Profile grid size, actor count, HLOD transitions, foliage density and memory while travelling across the map.
+
+## Native PCG integration
+
+`AHKPCGWorldActor` is a C++ bridge to Unreal's PCG framework.
+
+1. Build the project in UE 5.9.
+2. Create a PCG Graph asset in the Content Browser.
+3. In the graph, use native PCG Surface Sampler / Sampler / Density / Transform / Static Mesh Spawner / World Ray Hit Query nodes as appropriate.
+4. Create separate graph branches for trees, undergrowth, rocks, mushrooms, pumpkins, gravestones, ruins, fences and debris.
+5. Use biome tags, landscape layers, slope, height, distance-to-road and distance-to-castle masks to control placement.
+6. Assign the graph to an `AHKPCGWorldActor` in the level. Use **Generate World** in Details, or enable **Generate At Begin Play** for runtime generation.
+7. Call **Cleanup Generated World** before regenerating when iterating on graph rules.
+
+Create several graphs rather than one giant graph: `PCG_Forest_DarkPine`, `PCG_Swamp`, `PCG_DeadOrchard`, `PCG_PumpkinFields`, `PCG_Graveyard`, `PCG_Ruins` and `PCG_CastleExterior`. Use graph parameters and deterministic seeds to get variation without random-looking clutter. PCG graph assets are authored in Unreal Editor; they are binary/content assets and are not fabricated by this source-code repository.
+
+The included `AHKProceduralForest` is a small deterministic HISM placement utility for quick test areas. It supports terrain projection and slope rejection. It is not intended to replace PCG for the entire kingdom.
+
+## Dynamic world and weather
+
+`AHKWorldDirector` provides a looping time-of-day cycle, sun rotation/intensity and interpolated fog presets. Assign the level's Directional Light, Sky Light and Exponential Height Fog. Assign a Niagara rain system to `Storm Rain System` to activate rain during Storm weather.
+
+Use native Sky Atmosphere, Volumetric Clouds, Exponential Height Fog, Niagara and Audio to complete the weather stack. Build distinct Niagara systems for rain, wind-blown leaves, ground mist, lightning flashes, fireflies and castle particles. Use audio modulation, attenuation, concurrency and MetaSounds/Sound Cues for layered, location-aware ambience.
+
+## Chaos destruction
+
+`AHKChaosBreakableActor` is a trigger/impulse controller for a **Chaos Geometry Collection**. Create a Geometry Collection asset in the editor from a suitable static mesh, fracture it, tune its damage thresholds and collision, then assign its GeometryCollectionComponent to `Fracture Component`. Configure the actor's trigger and call `Break Apart` from gameplay or Blueprint.
+
+A radial impulse alone does not magically fracture an ordinary static mesh: the target must be a correctly authored and configured Geometry Collection. Use Chaos Cache for authored destruction sequences where deterministic playback is needed. Do not make every environmental object destructible; reserve Chaos simulation for important, readable set pieces.
+
+## Existing C++ gameplay systems
 
 - Third-person character: camera, movement, jump, sprint and sphere-sweep interaction.
-- Inventory component: stackable item counts, add/consume queries and change events.
-- Health component: configurable health, damage handling, healing, health-change/death events and optional owner destruction.
+- Inventory: stackable item counts, add/consume queries and change events.
+- Health: configurable health, damage handling, healing, health-change/death events and optional owner destruction.
 - Interactable interface and reusable interactable actor base.
-- Door actor: smooth hinge rotation, optional key lock and inventory key consumption.
-- Pickup actor: configurable item IDs and stack quantities.
-- Damage trap: overlap activation, configurable damage, reset delay or one-shot mode.
-- Dungeon portal: linked destination teleport with a short repeat-activation guard.
-- World director: looping time-of-day, sun rotation/intensity and interpolated fog presets.
-- Procedural forest: seeded placement of tree, rock and pumpkin mesh instances using HISM components.
+- Doors: smooth hinge movement, optional key lock and inventory key consumption.
+- Pickups: configurable item IDs and stack quantities.
+- Damage traps: overlap activation, configurable damage, reset delay or one-shot mode.
+- Dungeon portals: linked teleport destinations and repeat-activation protection.
+- World director: time-of-day, sun lighting, fog presets and Niagara storm rain.
+- Procedural forest: deterministic HISM placement of trees, rocks and pumpkins with ground projection.
 - Atmosphere actor: configurable forest, storm and wind audio loops with fades.
+- PCG world actor: assign and generate native Unreal PCG Graph assets.
+- Chaos breakable actor: radial impulse controller for configured Geometry Collections.
 
-## Procedural forest setup
+## Visual quality and performance strategy
 
-1. Add an AHKProceduralForest actor to a level.
-2. Assign tree, rock and pumpkin static meshes in Details.
-3. Set the seed, radius, density probabilities and clear radius.
-4. Click Generate Forest in the actor Details panel.
-5. Click Clear Forest to remove generated instances.
+- **Nanite:** use for suitable high-poly static environment meshes, castle stonework, cliffs, rocks and sculpted props. Validate foliage and masked materials separately.
+- **Lumen:** use for dynamic indirect lighting and reflections where target hardware supports it.
+- **Virtual Shadow Maps:** use for detailed dynamic shadows; profile cost from dense foliage and many overlapping lights.
+- **HISM / PCG:** instance repeated vegetation and props; avoid one Actor per blade of grass or pebble.
+- **World Partition + HLOD:** stream the large world and represent distant content efficiently.
+- **Landscape:** use layered materials, sculpted macro terrain and splines for roads/rivers.
+- **Niagara:** use GPU particles for large ambient effects and CPU particles for effects needing gameplay collision/events.
+- **Chaos:** use sparingly for authored breakable objects and high-impact moments.
+- **Audio:** use spatialized loops, MetaSounds, attenuation and concurrency to make each biome sound different.
 
-The generator uses instanced meshes rather than spawning hundreds of individual actors. It can project candidate points onto collision geometry using downward traces and reject steep slopes. Ensure the landscape or ground meshes block the Visibility channel; disable ground projection when generating on a flat test plane. Keep the castle courtyard clear with ClearRadius.
+Cinematic quality comes from high-quality authored assets, strong composition, lighting, materials, animation and sound as well as code. Enabling a rendering feature does not automatically create those assets.
 
-## World and gameplay setup
+## Build and validation status
 
-- Place AHKWorldDirector in the map and assign the directional light and exponential height fog actors. The director rotates the sun and blends fog density. Configure exposure, sky atmosphere, clouds and volumetric fog in the level.
-- Place AHKAtmosphereActor and assign authored looping Sound Waves or Sound Cues. The C++ class does not generate audio assets.
-- Place AHKDoorActor, assign a door mesh whose pivot is at the hinge, and optionally enable bLocked with KeyItemId set to CastleKey.
-- Place AHKPickupActor, assign a mesh and set its item ID and amount.
-- Place AHKDamageTrap and tune its overlap box and damage.
-- Place two AHKDungeonPortal actors and set each portal's destination to the opposite landing marker.
+This repository contains source code and project configuration, not a packaged game. It still needs to be opened, compiled and tested in **Unreal Engine 5.9** with the required C++ toolchain. This environment cannot run the Unreal Editor or compiler, so no successful UE5.9 build is claimed.
 
-## Important limits
+Required editor-authored content still includes the World Partition map, Landscape, PCG graphs, landscape materials, castle and dungeon meshes, Geometry Collections, Niagara systems, sound assets, character animation, UI, save system and level dressing.
 
-This repository is a C++ gameplay foundation, not a finished game build. Meshes, materials, animations, Niagara effects, audio, landscape layers, maps, UI, save-game integration and authored castle/dungeon environments still need to be created or imported in Unreal Editor. The procedural forest is a deterministic placement pass, not a complete terrain/biome generator. No UE5.9 compile or runtime test has been performed in this environment; compile and validate the project in the UE5.9 editor before treating the systems as production-ready.
+## Open the project
 
-## Requirements
-
-- Unreal Engine 5.9
-- A supported C++ toolchain (Visual Studio 2022 with Unreal workloads on Windows).
-- Git LFS recommended for large binary assets.
-
-## Open
-
-1. Clone the repository.
-2. Open HauntedKingdom.uproject in Unreal Engine 5.9.
-3. Generate project files and compile the C++ module.
-4. Create a playable level, assign the required meshes/audio/lights and configure collision.
-5. Test each system in PIE before expanding the world.
-
-## Performance principles
-
-Use World Partition and HLODs for large maps, Nanite for suitable high-detail static meshes, HISM for repeated foliage, Lumen where target hardware allows it, and profile foliage density, shadows and audio concurrency early.
+1. Clone this repository.
+2. Open `HauntedKingdom.uproject` in Unreal Engine 5.9.
+3. Allow Unreal to enable the listed plugins and regenerate project files if prompted.
+4. Compile the C++ module.
+5. Create the World Partition map and author the required content assets.
+6. Assign the PCG graph, lights, fog, Niagara systems, meshes and Geometry Collection components in the editor.
+7. Test in PIE, then package and profile on the intended target hardware.
