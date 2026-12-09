@@ -29,3 +29,6 @@ MacNoEditor/
 *.app
 
 # Keep project source and assets; do not ignore Config, Content, Source or Plugins.
+# Generated third-party asset bundles and local downloads
+dist/
+Content/ThirdParty/Kenney/
