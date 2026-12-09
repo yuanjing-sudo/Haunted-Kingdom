@@ -48,6 +48,13 @@ Create several graphs rather than one giant graph: `PCG_Forest_DarkPine`, `PCG_S
 
 The included `AHKProceduralForest` is a small deterministic HISM placement utility for quick test areas. It supports terrain projection and slope rejection. It is not intended to replace PCG for the entire kingdom.
 
+
+## Data-driven biome regions
+
+The biome pipeline now includes `UHKBiomeDefinition` and `AHKBiomeRegionActor`. Create a data asset for each biome, assign its native PCG Graph, then place bounded biome-region actors and assign the matching definition. Each region can generate or clear its own PCG output, making large forests and biome transitions manageable without manually placing individual trees. See [Docs/BIOME_PIPELINE.md](Docs/BIOME_PIPELINE.md) for the editor workflow, suggested biome set, graph design and World Partition/performance guidance.
+
+The C++ layer deliberately does not pretend to manufacture production tree meshes or binary PCG graph assets. Those are supplied by authored project content or licensed asset packs and then distributed by PCG.
+
 ## Dynamic world and weather
 
 `AHKWorldDirector` provides a looping time-of-day cycle, sun rotation/intensity and interpolated fog presets. Assign the level's Directional Light, Sky Light and Exponential Height Fog. Assign a Niagara rain system to `Storm Rain System` to activate rain during Storm weather.
