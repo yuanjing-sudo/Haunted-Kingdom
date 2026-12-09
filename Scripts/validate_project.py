@@ -47,7 +47,7 @@ for source_path in (ROOT / "Source/HauntedKingdom/Private").glob("*.cpp"):
     source = source_path.read_text(encoding="utf-8")
     if "\x00" in source:
         errors.append(f"{source_path.relative_to(ROOT)} contains a NUL byte.")
-    if r"\\n" in source:
+    if r"\n" in source:
         errors.append(f"{source_path.relative_to(ROOT)} contains a literal backslash-n sequence.")
 
 if errors:
