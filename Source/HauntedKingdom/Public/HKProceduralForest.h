@@ -27,4 +27,8 @@ protected:
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Density",meta=(ClampMin="0",ClampMax="1")) float PumpkinChance=0.12f;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Density") float MinScale=0.75f;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Density") float MaxScale=1.65f;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Ground") bool bProjectToGround=true;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Ground",meta=(ClampMin="100")) float TraceStartHeight=5000.0f;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Ground",meta=(ClampMin="100")) float TraceDistance=12000.0f;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Ground",meta=(ClampMin="0",ClampMax="89")) float MaxSlopeDegrees=38.0f;
 };
