@@ -2,70 +2,58 @@
 
 **Unreal Engine 5.9 · C++ · Third-person open-world horror adventure**
 
-Explore a cursed kingdom swallowed by ancient forests. Discover a colossal haunted castle, forgotten villages, underground tunnels, trap-filled dungeons and secrets hidden beneath the royal grounds. The world is intended to feel atmospheric and explorable rather than like a sequence of disconnected levels.
+A cursed kingdom built around a vast haunted castle, surrounded by deep forests, abandoned hamlets, pumpkin fields, graveyards, hidden passages and trap-filled underground dungeons.
 
-## Project status
+## C++ systems in this repository
 
-This repository contains the initial C++ gameplay foundation and Unreal project descriptor. It is a code scaffold, not a complete playable game yet. Art, animation, audio, level geometry and other binary Unreal assets must be created or imported through the Unreal Editor.
+- Third-person character: camera, movement, jump, sprint and sphere-sweep interaction.
+- Inventory component: stackable item counts, add/consume queries and change events.
+- Interactable interface and reusable interactable actor base.
+- Door actor: smooth hinge rotation, optional key lock and inventory key consumption.
+- Pickup actor: configurable item IDs and stack quantities.
+- Damage trap: overlap activation, configurable damage, reset delay or one-shot mode.
+- Dungeon portal: linked destination teleport with a short repeat-activation guard.
+- World director: looping time-of-day, sun rotation/intensity and interpolated fog presets.
+- Procedural forest: seeded placement of tree, rock and pumpkin mesh instances using HISM components.
+- Atmosphere actor: configurable forest, storm and wind audio loops with fades.
 
-## Target experience
+## Procedural forest setup
 
-- A large, explorable haunted kingdom with a castle at its centre.
-- Dense surrounding forests, ruins, graveyards and abandoned settlements.
-- Secret passages, underground tunnels and interconnected dungeon spaces.
-- Environmental traps and readable world-based puzzles.
-- Pumpkin patches, eerie harvest decorations and seasonal visual storytelling.
-- Atmospheric lighting, fog, weather, spatial audio and cinematic presentation.
-- Exploration-first gameplay with interaction, sprinting and jumping.
+1. Add an AHKProceduralForest actor to a level.
+2. Assign tree, rock and pumpkin static meshes in Details.
+3. Set the seed, radius, density probabilities and clear radius.
+4. Click Generate Forest in the actor Details panel.
+5. Click Clear Forest to remove generated instances.
+
+The generator uses instanced meshes rather than spawning hundreds of individual actors. It currently distributes instances on a flat plane; connect it to Landscape sampling or a project-specific terrain query before using it on uneven terrain. Keep the castle courtyard clear with ClearRadius.
+
+## World and gameplay setup
+
+- Place AHKWorldDirector in the map and assign the directional light and exponential height fog actors. The director rotates the sun and blends fog density. Configure exposure, sky atmosphere, clouds and volumetric fog in the level.
+- Place AHKAtmosphereActor and assign authored looping Sound Waves or Sound Cues. The C++ class does not generate audio assets.
+- Place AHKDoorActor, assign a door mesh whose pivot is at the hinge, and optionally enable bLocked with KeyItemId set to CastleKey.
+- Place AHKPickupActor, assign a mesh and set its item ID and amount.
+- Place AHKDamageTrap and tune its overlap box and damage.
+- Place two AHKDungeonPortal actors and set each portal's destination to the opposite landing marker.
+
+## Important limits
+
+This repository is a C++ gameplay foundation, not a finished game build. Meshes, materials, animations, Niagara effects, audio, landscape layers, maps, UI, save-game integration and authored castle/dungeon environments still need to be created or imported in Unreal Editor. The procedural forest is a deterministic placement pass, not a complete terrain/biome generator. No UE5.9 compile or runtime test has been performed in this environment; compile and validate the project in the UE5.9 editor before treating the systems as production-ready.
 
 ## Requirements
 
-- Unreal Engine **5.9**
-- Visual Studio 2022 with Desktop development with C++ and Game development with C++ workloads (Windows), or the supported C++ toolchain for your platform.
-- Git with Git LFS recommended for large binary assets.
+- Unreal Engine 5.9
+- A supported C++ toolchain (Visual Studio 2022 with Unreal workloads on Windows).
+- Git LFS recommended for large binary assets.
 
-## Open the project
+## Open
 
-1. Clone this repository.
-2. Open `HauntedKingdom.uproject` with Unreal Engine 5.9.
-3. Allow Unreal to generate project files and compile the C++ module.
-4. Open the project in the editor and create the initial map and input assets.
-5. Set the project's default GameMode and PlayerController in Project Settings when the first playable map is ready.
+1. Clone the repository.
+2. Open HauntedKingdom.uproject in Unreal Engine 5.9.
+3. Generate project files and compile the C++ module.
+4. Create a playable level, assign the required meshes/audio/lights and configure collision.
+5. Test each system in PIE before expanding the world.
 
-## Source layout
+## Performance principles
 
-```
-HauntedKingdom/
-├── Config/
-├── Content/                 # Unreal assets (created in the Editor)
-├── Source/
-│   └── HauntedKingdom/
-│       ├── Public/
-│       └── Private/
-├── HauntedKingdom.uproject
-└── README.md
-```
-
-## Current C++ foundation
-
-- `AHKGameMode`: default game mode and player pawn selection.
-- `AHKCharacter`: third-person movement, camera controls, jump, sprint and interaction tracing.
-- `UHKInteractable`: interface for objects the player can interact with.
-- `AHKInteractableActor`: reusable base actor implementing the interaction interface.
-
-## Input mappings
-
-The starter character uses `MoveForward`, `MoveRight`, `Turn`, `LookUp`, `Jump`, `Sprint` and `Interact`. These are defined in `Config/DefaultInput.ini`.
-
-## Development principles
-
-- Keep gameplay systems modular and data-driven.
-- Prefer Blueprint extension points for designers while keeping core rules in C++.
-- Use Unreal's asset system for meshes, materials, sounds, animation and levels.
-- Profile large environments early; use World Partition, HLODs, Nanite and foliage instancing where appropriate.
-- Do not commit generated build folders or Derived Data Cache.
-- Use Git LFS for large binary assets and coordinate asset changes to avoid repository bloat.
-
-## Important
-
-The source code has not yet been compiled against an installed Unreal Engine 5.9 toolchain. Compile and test it in the editor before building further systems.
+Use World Partition and HLODs for large maps, Nanite for suitable high-detail static meshes, HISM for repeated foliage, Lumen where target hardware allows it, and profile foliage density, shadows and audio concurrency early.
