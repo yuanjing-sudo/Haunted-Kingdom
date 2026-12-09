@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "HKHealthComponent.generated.h"
+class UDamageType; class AController;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FHKHealthChanged,float,CurrentHealth,float,MaxHealth);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FHKDeathEvent);
 UCLASS(ClassGroup=(HauntedKingdom),meta=(BlueprintSpawnableComponent))
@@ -23,6 +24,5 @@ protected:
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Health") bool bDestroyOwnerOnDeath=false;
 private:
  UFUNCTION() void HandleAnyDamage(AActor* DamagedActor,float Damage,const UDamageType* DamageType,AController* InstigatedBy,AActor* DamageCauser);
- float CurrentHealth=100.0f;
- bool bDeathBroadcast=false;
+ float CurrentHealth=100.0f; bool bDeathBroadcast=false;
 };
