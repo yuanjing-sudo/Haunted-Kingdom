@@ -11,6 +11,7 @@ import argparse
 import csv
 import hashlib
 import os
+import shutil
 import pathlib
 import sys
 import time
@@ -96,6 +97,10 @@ def main() -> int:
         writer = csv.writer(handle)
         writer.writerow(["source_path", "bytes", "sha256"])
         writer.writerows(sorted(completed))
+
+    license_file = ROOT / "Scripts" / "KENNEY_CC0_LICENSE.txt"
+    if license_file.is_file():
+        shutil.copy2(license_file, staging / "KENNEY_CC0_LICENSE.txt")
 
     notes = staging / "IMPORT_README.txt"
     notes.write_text(
