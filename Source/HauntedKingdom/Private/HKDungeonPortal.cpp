@@ -1,0 +1,6 @@
+#include "HKDungeonPortal.h"
+#include "Components/BoxComponent.h"
+#include "GameFramework/Character.h"
+#include "TimerManager.h"
+AHKDungeonPortal::AHKDungeonPortal(){PrimaryActorTick.bCanEverTick=false;SceneRoot=CreateDefaultSubobject<USceneComponent>(TEXT("Root"));SetRootComponent(SceneRoot);Trigger=CreateDefaultSubobject<UBoxComponent>(TEXT("PortalTrigger"));Trigger->SetupAttachment(SceneRoot);Trigger->SetBoxExtent(FVector(120,120,180));Trigger->SetCollisionProfileName(TEXT("OverlapOnlyPawn"));Trigger->OnComponentBeginOverlap.AddDynamic(this,&AHKDungeonPortal::OnPortalOverlap);}
+void AHKDungeonPortal::OnPortalOverlap(UPrimitiveComponent*,AActor* Other,UPrimitiveComponent*,int32,bool,const FHitResult&){if(!Other||!Other->IsA<ACharacter>()||!Destination||RecentlyTeleported.Contains(Other))return;RecentlyTeleported.Add(Other);const FRotator R=bUseDestinationRotation?Destination->GetActorRotation():Other->GetActorRotation();Other->TeleportTo(Destination->GetActorLocation(),R,false,true);FTimerHandle H;FTimerDelegate D;D.BindLambda([this,Weak=TWeakObjectPtr<AActor>(Other)](){RecentlyTeleported.Remove(Weak);});GetWorldTimerManager().SetTimer(H,D,1.0f,false);}
