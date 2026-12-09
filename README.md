@@ -72,6 +72,10 @@ A radial impulse alone does not magically fracture an ordinary static mesh: the 
 `UHKQuestDefinition` and `UHKQuestSubsystem` add data-driven quest objectives, progress tracking, completion state and update events. Checkpoint version 2 stores quest progress alongside player and world state; version 1 saves remain loadable with an empty quest-progress map. See [Docs/QUEST_PIPELINE.md](Docs/QUEST_PIPELINE.md) for authoring and wiring guidance.
 
 
+## Bulk environment asset library
+
+The repository now contains a pinned manifest for **1,500 individual CC0 static meshes plus 22 shared textures** from Kenney's nature, forest, graveyard, castle, fantasy-town, cave/dungeon, modular-building and interior kits. To obtain the actual binary files, run the **Build Kenney CC0 asset bundle** workflow in GitHub Actions or use [the local downloader](Scripts/download_kenney_cc0_bundle.py). The bundle is approximately 36 MiB before archive overhead. See [Docs/BULK_ASSET_IMPORT.md](Docs/BULK_ASSET_IMPORT.md) for download and UE 5.9 import steps. These are stylized low-poly assets, intended as secondary dressing and modular kitbash content rather than photoreal hero assets.
+
 ## Asset acquisition
 
 A curated, licence-aware asset shortlist is maintained in [Docs/ASSET_CATALOG.md](Docs/ASSET_CATALOG.md), with an import destination convention in [Content/ThirdParty/README.md](Content/ThirdParty/README.md) and a tracking sheet template at [Scripts/asset_register_template.csv](Scripts/asset_register_template.csv). The catalog includes CC0 environment assets from Poly Haven and ambientCG plus free Fab/Megascans sources. Binary assets are not stored in Git; import them through Unreal/Fab or the publisher download, then record the source and licence.
