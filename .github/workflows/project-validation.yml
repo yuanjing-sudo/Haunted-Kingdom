@@ -17,3 +17,5 @@ jobs:
           fetch-depth: 1
       - name: Validate Unreal project metadata and source layout
         run: python3 Scripts/validate_project.py
+      - name: Validate third-party asset register
+        run: python3 Scripts/validate_asset_register.py
