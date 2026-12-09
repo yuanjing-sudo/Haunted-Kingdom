@@ -2,16 +2,16 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
+#include "HKQuestSubsystem.h"
 #include "HKWorldSaveGame.generated.h"
 
-/** Versioned player/world checkpoint payload. Add migrations when changing its serialized layout. */
 UCLASS()
 class HAUNTEDKINGDOM_API UHKWorldSaveGame : public USaveGame
 {
     GENERATED_BODY()
 public:
     UPROPERTY(VisibleAnywhere, SaveGame, Category="Save")
-    int32 SaveVersion = 1;
+    int32 SaveVersion = 2;
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category="Player")
     FTransform PlayerTransform = FTransform::Identity;
@@ -27,4 +27,7 @@ public:
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
     uint8 WeatherState = 0;
+
+    UPROPERTY(VisibleAnywhere, SaveGame, Category="Quest")
+    TMap<FName, FHKQuestProgressRecord> QuestProgress;
 };
