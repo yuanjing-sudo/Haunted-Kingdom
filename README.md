@@ -67,9 +67,9 @@ Use native Sky Atmosphere, Volumetric Clouds, Exponential Height Fog, Niagara an
 
 A radial impulse alone does not magically fracture an ordinary static mesh: the target must be a correctly authored and configured Geometry Collection. Use Chaos Cache for authored destruction sequences where deterministic playback is needed. Do not make every environmental object destructible; reserve Chaos simulation for important, readable set pieces.
 
-## Checkpoint persistence
+## Quest and checkpoint persistence\n\n`UHKQuestDefinition` and `UHKQuestSubsystem` add data-driven quest objectives, progress tracking, completion state and update events. Checkpoint version 2 stores quest progress alongside player and world state; version 1 saves remain loadable with an empty quest-progress map. See [Docs/QUEST_PIPELINE.md](Docs/QUEST_PIPELINE.md) for authoring and wiring guidance.\n\n## Checkpoint persistence
 
-`UHKSaveSubsystem` provides Blueprint-callable save/load/existence functions through the Game Instance. The current version stores the player transform, health, inventory, and the first placed `AHKWorldDirector` time/weather state. It uses a versioned `UHKWorldSaveGame` payload and a configurable slot name. Quest flags, container state, NPC state, destroyed set pieces and stable per-region persistence are not yet included.
+`UHKSaveSubsystem` provides Blueprint-callable save/load/existence functions through the Game Instance. The current version stores the player transform, health, inventory, quest progress, and the first placed `AHKWorldDirector` time/weather state. It uses a versioned `UHKWorldSaveGame` payload and a configurable slot name. Quest flags, container state, NPC state, destroyed set pieces and stable per-region persistence are not yet included.
 
 ## Existing C++ gameplay systems
 
