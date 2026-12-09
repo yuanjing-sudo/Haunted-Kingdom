@@ -8,6 +8,7 @@ A cursed kingdom built around a vast haunted castle, surrounded by deep forests,
 
 - Third-person character: camera, movement, jump, sprint and sphere-sweep interaction.
 - Inventory component: stackable item counts, add/consume queries and change events.
+- Health component: configurable health, damage handling, healing, health-change/death events and optional owner destruction.
 - Interactable interface and reusable interactable actor base.
 - Door actor: smooth hinge rotation, optional key lock and inventory key consumption.
 - Pickup actor: configurable item IDs and stack quantities.
@@ -25,7 +26,7 @@ A cursed kingdom built around a vast haunted castle, surrounded by deep forests,
 4. Click Generate Forest in the actor Details panel.
 5. Click Clear Forest to remove generated instances.
 
-The generator uses instanced meshes rather than spawning hundreds of individual actors. It currently distributes instances on a flat plane; connect it to Landscape sampling or a project-specific terrain query before using it on uneven terrain. Keep the castle courtyard clear with ClearRadius.
+The generator uses instanced meshes rather than spawning hundreds of individual actors. It can project candidate points onto collision geometry using downward traces and reject steep slopes. Ensure the landscape or ground meshes block the Visibility channel; disable ground projection when generating on a flat test plane. Keep the castle courtyard clear with ClearRadius.
 
 ## World and gameplay setup
 
