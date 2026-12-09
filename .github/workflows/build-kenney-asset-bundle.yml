@@ -2,7 +2,6 @@ name: Build Kenney CC0 asset bundle
 
 on:
   workflow_dispatch:
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,6 +24,9 @@ jobs:
           curl --fail --location --silent --show-error \
             https://raw.githubusercontent.com/yuanjing-sudo/Haunted-Kingdom/main/Scripts/kenney_cc0_asset_manifest.csv \
             --output Scripts/kenney_cc0_asset_manifest.csv
+          curl --fail --location --silent --show-error \
+            https://raw.githubusercontent.com/yuanjing-sudo/Haunted-Kingdom/main/Scripts/KENNEY_CC0_LICENSE.txt \
+            --output Scripts/KENNEY_CC0_LICENSE.txt
           python Scripts/download_kenney_cc0_bundle.py --output dist --workers 12
       - name: Upload import-ready asset bundle
         uses: actions/upload-artifact@v4
