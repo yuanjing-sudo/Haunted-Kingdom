@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Validate the public GitHub SHA-256 repository without git checkout."""
+from __future__ import annotations
+
+import csv
+import json
+import re
+import sys
+import urllib.request
+
+OWNER_REPO = "yuanjing-sudo/Haunted-Kingdom"
+API = f"https://api.github.com/repos/{OWNER_REPO}/git/trees/main?recursive=1"
+RAW = f"https://raw.githubusercontent.com/{OWNER_REPO}/main/"
+HEADERS = {"User-Agent": "HauntedKingdom-Project-Validator/1.0"}
+
+def fetch(url: str) -> bytes:
+    request = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return response.read()
+
+errors: list[str] = []
+try:
+    tree = json.loads(fetch(API).decode("utf-8"))["tree"]
+except Exception as exc:
+    print(f"Unable to retrieve repository tree: {exc}")
+    sys.exit(2)
+
+files = {entry["path"] for entry in tree if entry.get("type") == "blob"}
+required = {
+    "HauntedKingdom.uproject",
+    "Source/HauntedKingdom/HauntedKingdom.Build.cs",
+    "Scripts/asset_register_template.csv",
+}
+for path in sorted(required - files):
+    errors.append(f"Required file missing: {path}")
+
+try:
+    project = json.loads(fetch(RAW + "HauntedKingdom.uproject").decode("utf-8"))
+    if project.get("EngineAssociation") != "5.9":
+        errors.append("EngineAssociation must be 5.9.")
+    plugins = {entry.get("Name") for entry in project.get("Plugins", [])}
+    for name in {"PCG", "Niagara", "GeometryCollectionPlugin"}:
+        if name not in plugins:
+            errors.append(f"Required plugin entry missing: {name}")
+except Exception as exc:
+    errors.append(f"Unable to validate .uproject: {exc}")
+
+try:
+    build = fetch(RAW + "Source/HauntedKingdom/HauntedKingdom.Build.cs").decode("utf-8")
+    for module in ('"Core"', '"CoreUObject"', '"Engine"'):
+        if module not in build:
+            errors.append(f"Required Unreal module dependency missing: {module}")
+except Exception as exc:
+    errors.append(f"Unable to validate Build.cs: {exc}")
+
+source_paths = sorted(
+    path for path in files
+    if (path.startswith("Source/HauntedKingdom/Public/") and path.endswith(".h"))
+    or (path.startswith("Source/HauntedKingdom/Private/") and path.endswith(".cpp"))
+)
+for path in source_paths:
+    try:
+        source = fetch(RAW + path).decode("utf-8")
+    except Exception as exc:
+        errors.append(f"Unable to fetch {path}: {exc}")
+        continue
+    if path.endswith(".h"):
+        generated = re.search(r'#include\s+"([^"]+\.generated\.h)"', source)
+        includes = re.findall(r'^#include\s+"[^"]+"', source, flags=re.MULTILINE)
+        if not generated:
+            errors.append(f"{path} has no generated.h include.")
+        elif not includes or includes[-1] != generated.group(0):
+            errors.append(f"{path} must include its generated.h last.")
+    if "\x00" in source:
+        errors.append(f"{path} contains a NUL byte.")
+    if r"\n" in source:
+        errors.append(f"{path} contains a literal backslash-n sequence.")
+
+try:
+    raw_csv = fetch(RAW + "Scripts/asset_register_template.csv").decode("utf-8")
+    reader = csv.DictReader(raw_csv.splitlines())
+    required_columns = {"asset_name", "publisher", "source_url", "license", "download_date", "original_filename", "unreal_content_path", "notes"}
+    if not required_columns.issubset(set(reader.fieldnames or [])):
+        errors.append("Asset register is missing one or more required columns.")
+    rows = list(reader)
+    if not rows:
+        errors.append("Asset register has no entries.")
+    for index, row in enumerate(rows, start=2):
+        if not (row.get("asset_name") or "").strip():
+            errors.append(f"Asset register line {index}: missing asset_name.")
+        if not (row.get("source_url") or "").strip().startswith("https://"):
+            errors.append(f"Asset register line {index}: source_url must use HTTPS.")
+        if not (row.get("license") or "").strip():
+            errors.append(f"Asset register line {index}: licence is missing.")
+except Exception as exc:
+    errors.append(f"Unable to validate asset register: {exc}")
+
+if errors:
+    print("Remote repository validation FAILED:")
+    for error in errors:
+        print(f" - {error}")
+    sys.exit(1)
+
+print(f"Remote repository validation passed ({len(source_paths)} source files checked).")
+print("UnrealHeaderTool, UE 5.9 compilation, editor validation and packaging still require Unreal Engine.")
