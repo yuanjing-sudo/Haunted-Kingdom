@@ -132,3 +132,8 @@ Required editor-authored content still includes the World Partition map, Landsca
 5. Create the World Partition map and author the required content assets.
 6. Assign the PCG graph, lights, fog, Niagara systems, meshes and Geometry Collection components in the editor.
 7. Test in PIE, then package and profile on the intended target hardware.
+
+
+## Procedural castle compound and landscape blockout
+
+`AHKCastleWorldGenerator` is an editor-callable C++ generator that assembles a complete first-pass castle compound (curtain walls, crenellations, four corner towers, keep, gatehouse, roofs, slit windows, cloisters, drawbridge and paved courtyard) and a deterministic surrounding terrain/dressing pass. The default 48 × 48 grid creates 2,304 terrain tile instances, with up to 2,400 landscape dressing candidates plus the castle and paving. See [Docs/PROCEDURAL_CASTLE_AND_LANDSCAPE.md](Docs/PROCEDURAL_CASTLE_AND_LANDSCAPE.md) for setup and the important distinction between a blockout and a production UE Landscape.
