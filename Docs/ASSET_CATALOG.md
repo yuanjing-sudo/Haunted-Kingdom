@@ -8,8 +8,8 @@
 
 | Priority | Asset | Intended use | Source / licence |
 |---|---|---|---|
-| P0 | [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) | Hero conifers and forest silhouettes; contains several trees and detailed foliage textures. Very large download; test a lower resolution first. | Poly Haven, CC0 |
-| P0 | [Pine Tree 01](https://polyhaven.com/a/pine_tree_01) | Secondary conifer variation and forest edges. Large, high-detail model. | Poly Haven, CC0 |
+| P0 | [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) | Hero conifers and forest silhouettes; contains several trees and detailed foliage textures. Very large high-detail source package (roughly 1 GB at full listing resolution); inspect LODs and optimize for real-time use before world-wide PCG placement. | Poly Haven, CC0 |
+| P0 | [Pine Tree 01](https://polyhaven.com/a/pine_tree_01) | Secondary conifer variation and forest edges. Very large high-detail source package (roughly 1.3 GB at full listing resolution); inspect LODs and optimize for real-time use before world-wide PCG placement. | Poly Haven, CC0 |
 | P0 | [Dead Tree Trunk](https://polyhaven.com/a/dead_tree_trunk) | Fallen logs, forest-floor dressing and deadwood clusters. | Poly Haven, CC0 |
 | P0 | [Single Root](https://polyhaven.com/a/single_root) | Exposed roots and forest-floor set dressing. | Poly Haven, CC0 |
 | P0 | [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) | Leaf litter, dry grass, twigs and mossy soil for forest floor blending. | Poly Haven, CC0 |
