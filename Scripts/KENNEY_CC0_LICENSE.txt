@@ -1,0 +1,16 @@
+Kenney asset library — Creative Commons Zero 1.0 Universal (CC0)
+
+The source mirror states that all included art is Kenney's and is released
+under Creative Commons Zero. The source pack licence file states:
+
+"License: (Creative Commons Zero, CC0)
+You can use this content for personal, educational, and commercial purposes.
+Support by crediting 'Kenney' or 'www.kenney.nl' (this is not a requirement)"
+
+Official creator: https://kenney.nl
+CC0 1.0 text: https://creativecommons.org/publicdomain/zero/1.0/
+Source mirror: https://github.com/shorepine/kenney
+Pinned commit: 3694c6879e487c108f55677be7dd2ca75b07cc3b
+
+Keep this file with the downloaded bundle. Re-check the original source licence
+before redistributing a modified bundle outside this project.
