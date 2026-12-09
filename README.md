@@ -137,3 +137,10 @@ Required editor-authored content still includes the World Partition map, Landsca
 ## Procedural castle compound and landscape blockout
 
 `AHKCastleWorldGenerator` is an editor-callable C++ generator that assembles a complete first-pass castle compound (curtain walls, crenellations, four corner towers, keep, gatehouse, roofs, slit windows, cloisters, drawbridge and paved courtyard) and a deterministic surrounding terrain/dressing pass. The default 48 × 48 grid creates 2,304 terrain tile instances, with up to 2,400 landscape dressing candidates plus the castle and paving. See [Docs/PROCEDURAL_CASTLE_AND_LANDSCAPE.md](Docs/PROCEDURAL_CASTLE_AND_LANDSCAPE.md) for setup and the important distinction between a blockout and a production UE Landscape.
+
+
+## Native Unreal PCG biome generation
+
+The repository now includes an Unreal Editor Python authoring script at [Scripts/ue_editor/build_haunted_kingdom_pcg.py](Scripts/ue_editor/build_haunted_kingdom_pcg.py). Run it inside UE 5.9 (with the PCG and Python Editor Script plugins enabled) after importing meshes. It creates six native graph assets for Darkwood, Swamp, DeadOrchard, PumpkinFields, Graveyard and CastleExterior using the PCG graph API: Surface Sampler → Density Filter → Transform Points → weighted Static Mesh Spawner. The script scans /Game/ThirdParty/Kenney and /Game/Environment to populate biome-specific mesh selections. See [Docs/UE_PCG_PRODUCTION_PIPELINE.md](Docs/UE_PCG_PRODUCTION_PIPELINE.md).
+
+The graph assets are serialized by the Unreal Editor when the script is run; they are not fabricated as binary .uasset files in GitHub. PCG distributes content over a real Landscape/surface; it does not itself sculpt the final landscape. World Partition, bounded generation volumes, HLODs, landscape layers and runtime validation remain required for a large-world production setup.
