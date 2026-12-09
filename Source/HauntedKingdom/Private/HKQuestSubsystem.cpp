@@ -34,7 +34,7 @@ bool UHKQuestSubsystem::StartQuest(UHKQuestDefinition* Definition)
 
 bool UHKQuestSubsystem::AddObjectiveProgress(FName QuestId, FName ObjectiveId, int32 Amount)
 {
-    UHKQuestDefinition* const* DefinitionPtr = Definitions.Find(QuestId);
+    const TObjectPtr<UHKQuestDefinition>* DefinitionPtr = Definitions.Find(QuestId);
     FHKQuestProgressRecord* Record = Progress.Find(QuestId);
     if (!DefinitionPtr || !*DefinitionPtr || !Record || !Record->bStarted || Record->bCompleted || Amount <= 0)
     {
