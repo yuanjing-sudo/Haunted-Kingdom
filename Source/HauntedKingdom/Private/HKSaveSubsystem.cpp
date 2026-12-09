@@ -3,14 +3,16 @@
 #include "HKCharacter.h"
 #include "HKHealthComponent.h"
 #include "HKInventoryComponent.h"
-#include "HKWorldSaveGame.h"\n#include "HKWorldDirector.h"\n#include "EngineUtils.h"
+#include "HKWorldDirector.h"
+#include "HKWorldSaveGame.h"
+#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
-#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 
 bool UHKSaveSubsystem::IsValidSlotName(const FString& SlotName) const
 {
-    return !SlotName.IsEmpty() && SlotName.Len() <= 64 && !SlotName.Contains(TEXT("/")) && !SlotName.Contains(TEXT("\\"));
+    return !SlotName.IsEmpty() && SlotName.Len() <= 64
+        && !SlotName.Contains(TEXT("/")) && !SlotName.Contains(TEXT("\\"));
 }
 
 bool UHKSaveSubsystem::DoesCheckpointExist(const FString& SlotName, int32 UserIndex) const
@@ -20,51 +22,42 @@ bool UHKSaveSubsystem::DoesCheckpointExist(const FString& SlotName, int32 UserIn
 
 bool UHKSaveSubsystem::SaveCheckpoint(const FString& SlotName, int32 UserIndex)
 {
-    if (!IsValidSlotName(SlotName) || !GetWorld())
-    {
-        UE_LOG(LogTemp, Warning, TEXT("HK Save: invalid slot name or missing world."));
-        return false;
-    }
+    if (!IsValidSlotName(SlotName) || !GetWorld()) return false;
 
-    APlayerController* PlayerController = UGameplayStatics::GetPlayerController(this, 0);
-    AHKCharacter* Character = PlayerController ? Cast<AHKCharacter>(PlayerController->GetPawn()) : nullptr;
+    APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+    AHKCharacter* Character = PC ? Cast<AHKCharacter>(PC->GetPawn()) : nullptr;
     if (!Character)
     {
-        UE_LOG(LogTemp, Warning, TEXT("HK Save: the possessed pawn is not an AHKCharacter."));
+        UE_LOG(LogTemp, Warning, TEXT("HK Save: possessed pawn is not AHKCharacter."));
         return false;
     }
 
     UHKWorldSaveGame* SaveObject = Cast<UHKWorldSaveGame>(
         UGameplayStatics::CreateSaveGameObject(UHKWorldSaveGame::StaticClass()));
-    if (!SaveObject)
-    {
-        return false;
-    }
+    if (!SaveObject) return false;
 
     SaveObject->PlayerTransform = Character->GetActorTransform();
     if (const UHKHealthComponent* Health = Character->GetHealthComponent())
-    {
         SaveObject->PlayerHealth = Health->GetHealth();
-    }
     if (const UHKInventoryComponent* Inventory = Character->GetInventory())
-    {
         SaveObject->InventoryItems = Inventory->GetItemsSnapshot();
+
+    for (TActorIterator<AHKWorldDirector> It(GetWorld()); It; ++It)
+    {
+        SaveObject->WorldTimeOfDay = It->GetTimeOfDay();
+        SaveObject->WeatherState = static_cast<uint8>(It->GetWeather());
+        break;
     }
 
     const bool bSaved = UGameplayStatics::SaveGameToSlot(SaveObject, SlotName, UserIndex);
-    if (!bSaved)
-    {
-        UE_LOG(LogTemp, Error, TEXT("HK Save: failed to write slot '%s'."), *SlotName);
-    }
+    if (!bSaved) UE_LOG(LogTemp, Error, TEXT("HK Save: failed to write slot '%s'."), *SlotName);
     return bSaved;
 }
 
 bool UHKSaveSubsystem::LoadCheckpoint(const FString& SlotName, int32 UserIndex)
 {
-    if (!IsValidSlotName(SlotName) || !GetWorld() || !UGameplayStatics::DoesSaveGameExist(SlotName, UserIndex))
-    {
-        return false;
-    }
+    if (!IsValidSlotName(SlotName) || !GetWorld()
+        || !UGameplayStatics::DoesSaveGameExist(SlotName, UserIndex)) return false;
 
     UHKWorldSaveGame* SaveObject = Cast<UHKWorldSaveGame>(
         UGameplayStatics::LoadGameFromSlot(SlotName, UserIndex));
@@ -74,22 +67,24 @@ bool UHKSaveSubsystem::LoadCheckpoint(const FString& SlotName, int32 UserIndex)
         return false;
     }
 
-    APlayerController* PlayerController = UGameplayStatics::GetPlayerController(this, 0);
-    AHKCharacter* Character = PlayerController ? Cast<AHKCharacter>(PlayerController->GetPawn()) : nullptr;
-    if (!Character)
-    {
-        UE_LOG(LogTemp, Warning, TEXT("HK Save: the possessed pawn is not an AHKCharacter."));
-        return false;
-    }
+    APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+    AHKCharacter* Character = PC ? Cast<AHKCharacter>(PC->GetPawn()) : nullptr;
+    if (!Character) return false;
 
     Character->SetActorTransform(SaveObject->PlayerTransform, false, nullptr, ETeleportType::TeleportPhysics);
     if (UHKHealthComponent* Health = Character->GetHealthComponent())
-    {
         Health->SetHealth(SaveObject->PlayerHealth);
-    }
     if (UHKInventoryComponent* Inventory = Character->GetInventory())
-    {
         Inventory->ReplaceItems(SaveObject->InventoryItems);
+
+    if (SaveObject->WeatherState <= static_cast<uint8>(EHKWeather::Storm))
+    {
+        for (TActorIterator<AHKWorldDirector> It(GetWorld()); It; ++It)
+        {
+            It->SetTimeOfDay(SaveObject->WorldTimeOfDay);
+            It->SetWeather(static_cast<EHKWeather>(SaveObject->WeatherState));
+            break;
+        }
     }
     return true;
 }
