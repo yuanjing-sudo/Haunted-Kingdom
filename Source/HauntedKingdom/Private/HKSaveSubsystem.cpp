@@ -3,7 +3,7 @@
 #include "HKCharacter.h"
 #include "HKHealthComponent.h"
 #include "HKInventoryComponent.h"
-#include "HKWorldSaveGame.h"
+#include "HKWorldSaveGame.h"\n#include "HKWorldDirector.h"\n#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
