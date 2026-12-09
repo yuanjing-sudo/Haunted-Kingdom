@@ -16,7 +16,6 @@ class HAUNTEDKINGDOM_API AHKChaosBreakableActor : public AActor
 public:
  AHKChaosBreakableActor();
  UFUNCTION(BlueprintCallable, Category="Chaos Destruction") void BreakApart(FVector WorldOrigin, float Radius=450.0f, float Strength=180000.0f);
- UFUNCTION(BlueprintCallable, Category="Chaos Destruction") void ResetBreakable();
 protected:
  UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Chaos Destruction") TObjectPtr<USceneComponent> SceneRoot;
  UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Chaos Destruction") TObjectPtr<UBoxComponent> Trigger;
