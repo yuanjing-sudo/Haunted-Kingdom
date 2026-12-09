@@ -1,6 +1,7 @@
 #include "HKDamageTrap.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "GameFramework/DamageType.h"
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
 AHKDamageTrap::AHKDamageTrap(){PrimaryActorTick.bCanEverTick=false;SceneRoot=CreateDefaultSubobject<USceneComponent>(TEXT("Root"));SetRootComponent(SceneRoot);Trigger=CreateDefaultSubobject<UBoxComponent>(TEXT("Trigger"));Trigger->SetupAttachment(SceneRoot);Trigger->SetBoxExtent(FVector(100,100,45));Trigger->SetCollisionProfileName(TEXT("OverlapAllDynamic"));VisualMesh=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TrapVisual"));VisualMesh->SetupAttachment(SceneRoot);VisualMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);Trigger->OnComponentBeginOverlap.AddDynamic(this,&AHKDamageTrap::OnTrapOverlap);}
