@@ -71,15 +71,18 @@ A radial impulse alone does not magically fracture an ordinary static mesh: the 
 
 `UHKQuestDefinition` and `UHKQuestSubsystem` add data-driven quest objectives, progress tracking, completion state and update events. Checkpoint version 2 stores quest progress alongside player and world state; version 1 saves remain loadable with an empty quest-progress map. See [Docs/QUEST_PIPELINE.md](Docs/QUEST_PIPELINE.md) for authoring and wiring guidance.
 
-## Quest and checkpoint persistence
 
-`UHKQuestDefinition` and `UHKQuestSubsystem` add data-driven quest objectives, progress tracking, completion state and update events. Checkpoint version 2 stores quest progress alongside player and world state; version 1 saves remain loadable with an empty quest-progress map. See [Docs/QUEST_PIPELINE.md](Docs/QUEST_PIPELINE.md) for authoring and wiring guidance.
+## Asset acquisition
+
+A curated, licence-aware asset shortlist is maintained in [Docs/ASSET_CATALOG.md](Docs/ASSET_CATALOG.md), with an import destination convention in [Content/ThirdParty/README.md](Content/ThirdParty/README.md) and a tracking sheet template at [Scripts/asset_register_template.csv](Scripts/asset_register_template.csv). The catalog includes CC0 environment assets from Poly Haven and ambientCG plus free Fab/Megascans sources. Binary assets are not stored in Git; import them through Unreal/Fab or the publisher download, then record the source and licence.
 
 ## Checkpoint persistence
 
 `UHKSaveSubsystem` provides Blueprint-callable save/load/existence functions through the Game Instance. The current version stores the player transform, health, inventory, quest progress, and the first placed `AHKWorldDirector` time/weather state. It uses a versioned `UHKWorldSaveGame` payload and a configurable slot name. Quest flags, container state, NPC state, destroyed set pieces and stable per-region persistence are not yet included.
 
 ## Existing C++ gameplay systems
+
+- Quest system: Data Asset quest definitions, validated objective progress, completion state and update events.
 
 - Third-person character: camera, movement, jump, sprint and sphere-sweep interaction.
 - Inventory: stackable item counts, add/consume queries and change events.
