@@ -1,0 +1,31 @@
+# Unreal generated files
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+.vscode/
+.idea/
+*.VC.db
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db-shm
+*.VC.db-wal
+
+# Build products
+Build/
+LinuxNoEditor/
+WindowsNoEditor/
+MacNoEditor/
+
+# Large generated/editor files
+*.pdb
+*.obj
+*.ilk
+*.exp
+*.lib
+*.app
+
+# Keep project source and assets; do not ignore Config, Content, Source or Plugins.
