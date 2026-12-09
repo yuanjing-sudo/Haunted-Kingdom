@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "HKInteractableActor.h"
 #include "HKPickupActor.generated.h"
+class UStaticMeshComponent;
 UCLASS()
 class HAUNTEDKINGDOM_API AHKPickupActor:public AHKInteractableActor
 {
