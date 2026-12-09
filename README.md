@@ -82,7 +82,7 @@ A curated, licence-aware asset shortlist is maintained in [Docs/ASSET_CATALOG.md
 
 ## Existing C++ gameplay systems
 
-- Quest system: Data Asset quest definitions, validated objective progress, completion state and update events.
+- Quest system: Data Asset quest definitions, validated objective progress, completion state, update events and overlap-trigger actors.
 
 - Third-person character: camera, movement, jump, sprint and sphere-sweep interaction.
 - Inventory: stackable item counts, add/consume queries and change events.
