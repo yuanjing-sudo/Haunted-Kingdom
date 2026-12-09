@@ -4,7 +4,7 @@
 #include "HKHealthComponent.h"
 #include "HKInventoryComponent.h"
 #include "HKWorldDirector.h"
-#include "HKWorldSaveGame.h"
+#include "HKWorldSaveGame.h"\n#include "HKQuestSubsystem.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
@@ -36,13 +36,13 @@ bool UHKSaveSubsystem::SaveCheckpoint(const FString& SlotName, int32 UserIndex)
         UGameplayStatics::CreateSaveGameObject(UHKWorldSaveGame::StaticClass()));
     if (!SaveObject) return false;
 
-    SaveObject->PlayerTransform = Character->GetActorTransform();
+    SaveObject->SaveVersion = 2;\n    SaveObject->PlayerTransform = Character->GetActorTransform();
     if (const UHKHealthComponent* Health = Character->GetHealthComponent())
         SaveObject->PlayerHealth = Health->GetHealth();
     if (const UHKInventoryComponent* Inventory = Character->GetInventory())
         SaveObject->InventoryItems = Inventory->GetItemsSnapshot();
 
-    for (TActorIterator<AHKWorldDirector> It(GetWorld()); It; ++It)
+    if (UGameInstance* GameInstance = GetGameInstance())\n    {\n        if (UHKQuestSubsystem* Quests = GameInstance->GetSubsystem<UHKQuestSubsystem>())\n        {\n            SaveObject->QuestProgress = Quests->GetProgressSnapshot();\n        }\n    }\n\n    for (TActorIterator<AHKWorldDirector> It(GetWorld()); It; ++It)
     {
         SaveObject->WorldTimeOfDay = It->GetTimeOfDay();
         SaveObject->WeatherState = static_cast<uint8>(It->GetWeather());
@@ -61,7 +61,7 @@ bool UHKSaveSubsystem::LoadCheckpoint(const FString& SlotName, int32 UserIndex)
 
     UHKWorldSaveGame* SaveObject = Cast<UHKWorldSaveGame>(
         UGameplayStatics::LoadGameFromSlot(SlotName, UserIndex));
-    if (!SaveObject || SaveObject->SaveVersion != 1)
+    if (!SaveObject || (SaveObject->SaveVersion != 1 && SaveObject->SaveVersion != 2))
     {
         UE_LOG(LogTemp, Error, TEXT("HK Save: missing or unsupported save version in '%s'."), *SlotName);
         return false;
@@ -77,7 +77,7 @@ bool UHKSaveSubsystem::LoadCheckpoint(const FString& SlotName, int32 UserIndex)
     if (UHKInventoryComponent* Inventory = Character->GetInventory())
         Inventory->ReplaceItems(SaveObject->InventoryItems);
 
-    if (SaveObject->WeatherState <= static_cast<uint8>(EHKWeather::Storm))
+    if (UGameInstance* GameInstance = GetGameInstance())\n    {\n        if (UHKQuestSubsystem* Quests = GameInstance->GetSubsystem<UHKQuestSubsystem>())\n        {\n            Quests->RestoreProgress(SaveObject->QuestProgress);\n        }\n    }\n\n    if (SaveObject->WeatherState <= static_cast<uint8>(EHKWeather::Storm))
     {
         for (TActorIterator<AHKWorldDirector> It(GetWorld()); It; ++It)
         {
