@@ -18,7 +18,7 @@ Example first quest:
 
 ## 2. Start a quest
 
-From a Blueprint, obtain the Game Instance Subsystem `HKQuestSubsystem` and call `StartQuest` with the quest Data Asset. The subsystem validates duplicate/empty objective IDs and required counts. Starting a previously saved quest preserves its progress and normalizes counts against the current definition.
+From a Blueprint, obtain the Game Instance Subsystem `HKQuestSubsystem` and call `StartQuest` with the quest Data Asset. Place `AHKQuestTriggerActor` at a discovery point, set its Quest ID and Objective ID, and size its box volume to the playable trigger area. It reports progress when the player enters; one-shot and destroy-after-trigger options are available. The subsystem validates duplicate/empty objective IDs and required counts. Starting a previously saved quest preserves its progress and normalizes counts against the current definition.
 
 ## 3. Report objective progress
 
