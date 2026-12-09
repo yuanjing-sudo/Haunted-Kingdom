@@ -51,7 +51,7 @@ The included `AHKProceduralForest` is a small deterministic HISM placement utili
 
 ## Data-driven biome regions
 
-The biome pipeline now includes `UHKBiomeDefinition` and `AHKBiomeRegionActor`. Create a data asset for each biome, assign its native PCG Graph, then place bounded biome-region actors and assign the matching definition. Each region can generate or clear its own PCG output, making large forests and biome transitions manageable without manually placing individual trees. See [Docs/BIOME_PIPELINE.md](Docs/BIOME_PIPELINE.md) for the editor workflow, suggested biome set, graph design and World Partition/performance guidance.
+The biome pipeline now includes `UHKBiomeDefinition` and `AHKBiomeRegionActor`. Create a data asset for each biome, assign its native PCG Graph, then place bounded biome-region actors and assign the matching definition. Each region can generate or clear its own PCG output, making large forests and biome transitions manageable without manually placing individual trees. See [Docs/BIOME_PIPELINE.md](Docs/BIOME_PIPELINE.md) for the editor workflow, suggested biome set, graph design and World Partition/performance guidance. The broader [World Production Pipeline](Docs/WORLD_PRODUCTION_PIPELINE.md) defines the biome asset matrix, graph conventions, art-quality bar and performance acceptance gates.
 
 The C++ layer deliberately does not pretend to manufacture production tree meshes or binary PCG graph assets. Those are supplied by authored project content or licensed asset packs and then distributed by PCG.
 
@@ -106,7 +106,7 @@ Cinematic quality comes from high-quality authored assets, strong composition, l
 
 This repository contains source code and project configuration, not a packaged game. It still needs to be opened, compiled and tested in **Unreal Engine 5.9** with the required C++ toolchain. This environment cannot run the Unreal Editor or compiler, so no successful UE5.9 build is claimed.
 
-Required editor-authored content still includes the World Partition map, Landscape, PCG graphs, landscape materials, castle and dungeon meshes, Geometry Collections, Niagara systems, sound assets, character animation, UI, save system and level dressing.
+Required editor-authored content still includes the World Partition map, Landscape, PCG graphs, landscape materials, castle and dungeon meshes, Geometry Collections, Niagara systems, sound assets, character animation, UI, quest/world-state persistence extensions and level dressing.
 
 ## Open the project
 
