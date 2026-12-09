@@ -67,9 +67,10 @@ for path in source_paths:
     if path.endswith(".h"):
         generated = re.search(r'#include\s+"([^"]+\.generated\.h)"', source)
         includes = re.findall(r'^#include\s+"[^"]+"', source, flags=re.MULTILINE)
-        if not generated:
-            errors.append(f"{path} has no generated.h include.")
-        elif not includes or includes[-1] != generated.group(0):
+        has_reflection = re.search(r'\b(UCLASS|USTRUCT|UENUM|UINTERFACE)\s*\(', source)
+        if has_reflection and not generated:
+            errors.append(f"{path} declares reflected types but has no generated.h include.")
+        elif generated and (not includes or includes[-1] != generated.group(0)):
             errors.append(f"{path} must include its generated.h last.")
     if "\x00" in source:
         errors.append(f"{path} contains a NUL byte.")
