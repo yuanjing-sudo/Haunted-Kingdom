@@ -15,7 +15,7 @@ public:
  virtual void Tick(float DeltaSeconds)override;
  UFUNCTION(BlueprintCallable,Category="World|Time") void SetTimeOfDay(float NormalizedTime);
  UFUNCTION(BlueprintCallable,Category="World|Weather") void SetWeather(EHKWeather NewWeather);
- UFUNCTION(BlueprintPure,Category="World|Time") float GetTimeOfDay()const{return TimeOfDay;}\n UFUNCTION(BlueprintPure,Category="World|Weather") EHKWeather GetWeather()const{return Weather;}
+ UFUNCTION(BlueprintPure,Category="World|Time") float GetTimeOfDay()const{return TimeOfDay;}\n UFUNCTION(BlueprintPure,Category="World|Weather") EHKWeather GetWeather()const{return Weather;}\n UFUNCTION(BlueprintPure,Category="World|Weather") EHKWeather GetWeather()const{return Weather;}
 protected:
  virtual void BeginPlay()override;
  UPROPERTY(EditInstanceOnly,BlueprintReadWrite,Category="World|Lighting") TObjectPtr<ADirectionalLight> Sun;
