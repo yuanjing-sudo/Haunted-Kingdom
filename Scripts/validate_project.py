@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Fast repository checks. This does not replace an Unreal Engine 5.9 build."""
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+errors: list[str] = []
+
+project_path = ROOT / "HauntedKingdom.uproject"
+if not project_path.is_file():
+    errors.append("HauntedKingdom.uproject is missing.")
+else:
+    try:
+        project = json.loads(project_path.read_text(encoding="utf-8"))
+        if project.get("EngineAssociation") != "5.9":
+            errors.append("EngineAssociation must be 5.9.")
+        plugins = {item.get("Name") for item in project.get("Plugins", [])}
+        for required in {"PCG", "Niagara", "GeometryCollectionPlugin"}:
+            if required not in plugins:
+                errors.append(f"Required plugin entry missing: {required}")
+    except (OSError, json.JSONDecodeError) as exc:
+        errors.append(f"Cannot parse .uproject: {exc}")
+
+build_file = ROOT / "Source/HauntedKingdom/HauntedKingdom.Build.cs"
+if not build_file.is_file():
+    errors.append("Module Build.cs is missing.")
+else:
+    build_text = build_file.read_text(encoding="utf-8")
+    for module in ('"Core"', '"CoreUObject"', '"Engine"'):
+        if module not in build_text:
+            errors.append(f"Required Unreal module dependency missing: {module}")
+
+for header in (ROOT / "Source/HauntedKingdom/Public").glob("*.h"):
+    text = header.read_text(encoding="utf-8")
+    generated = re.search(r'#include\s+"([^"]+\.generated\.h)"', text)
+    if not generated:
+        errors.append(f"{header.relative_to(ROOT)} has no generated.h include.")
+    elif not text.rstrip().endswith("#endif") and text.find(generated.group(0)) < 0:
+        errors.append(f"{header.relative_to(ROOT)} generated header include check failed.")
+
+for source in (ROOT / "Source/HauntedKingdom/Private").glob("*.cpp"):
+    text = source.read_text(encoding="utf-8")
+    if "\x00" in text:
+        errors.append(f"{source.relative_to(ROOT)} contains a NUL byte.")
+
+if errors:
+    print("Project validation FAILED:")
+    for error in errors:
+        print(f" - {error}")
+    sys.exit(1)
+
+print("Project metadata and source-layout checks passed.")
+print("Note: UnrealHeaderTool, C++ compilation, editor validation and packaging require UE 5.9.")
