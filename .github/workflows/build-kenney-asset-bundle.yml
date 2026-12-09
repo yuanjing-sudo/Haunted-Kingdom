@@ -1,0 +1,35 @@
+name: Build Kenney CC0 asset bundle
+
+on:
+  workflow_dispatch:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  download-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Download pinned CC0 environment models
+        run: |
+          mkdir -p Scripts
+          curl --fail --location --silent --show-error \
+            https://raw.githubusercontent.com/yuanjing-sudo/Haunted-Kingdom/main/Scripts/download_kenney_cc0_bundle.py \
+            --output Scripts/download_kenney_cc0_bundle.py
+          curl --fail --location --silent --show-error \
+            https://raw.githubusercontent.com/yuanjing-sudo/Haunted-Kingdom/main/Scripts/kenney_cc0_asset_manifest.csv \
+            --output Scripts/kenney_cc0_asset_manifest.csv
+          python Scripts/download_kenney_cc0_bundle.py --output dist --workers 12
+      - name: Upload import-ready asset bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: HauntedKingdom-Kenney-CC0-Assets
+          path: dist/HauntedKingdom-Kenney-CC0-Assets.zip
+          if-no-files-found: error
+          retention-days: 14
