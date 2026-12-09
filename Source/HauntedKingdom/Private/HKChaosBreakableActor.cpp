@@ -23,14 +23,6 @@ void AHKChaosBreakableActor::BreakApart(FVector Origin,float Radius,float Streng
  FractureComponent->WakeAllRigidBodies();
  FractureComponent->AddRadialImpulse(Origin,FMath::Max(1.0f,Radius),FMath::Max(0.0f,Strength),ERadialImpulseFalloff::RIF_Linear,true);
 }
-void AHKChaosBreakableActor::ResetBreakable()
-{
- if(FractureComponent)
- {
-  FractureComponent->SetSimulatePhysics(false);
-  FractureComponent->SetWorldTransform(GetActorTransform());
- }
-}
 void AHKChaosBreakableActor::HandleTriggerOverlap(UPrimitiveComponent*,AActor* Other,UPrimitiveComponent*,int32,bool,const FHitResult&)
 {
  if(bBreakOnOverlap&&Other&&Other!=this) BreakApart(Other->GetActorLocation(),DefaultRadius,DefaultStrength);
