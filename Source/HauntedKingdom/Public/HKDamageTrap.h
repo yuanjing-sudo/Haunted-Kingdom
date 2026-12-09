@@ -1,8 +1,9 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "TimerManager.h"
 #include "HKDamageTrap.generated.h"
-class UBoxComponent;
+class UBoxComponent; class UStaticMeshComponent; class UPrimitiveComponent;
 UCLASS()
 class HAUNTEDKINGDOM_API AHKDamageTrap:public AActor
 {
@@ -16,6 +17,5 @@ protected:
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Trap") float ResetSeconds=2.0f;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Trap") bool bOneShot=false;
  UFUNCTION() void OnTrapOverlap(UPrimitiveComponent*,AActor*,UPrimitiveComponent*,int32,bool,const FHitResult&);
-private:
- bool bArmed=true; FTimerHandle ResetTimer; void Rearm();
+private: bool bArmed=true; FTimerHandle ResetTimer; void Rearm();
 };
