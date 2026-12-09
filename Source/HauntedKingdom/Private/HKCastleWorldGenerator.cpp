@@ -142,7 +142,7 @@ void AHKCastleWorldGenerator::BuildCastle()
         for (int32 SY : {-1, 1})
         {
             const FVector P(SX * H, SY * H, 0.0f);
-            AddBox(Towers, P + FVector(0,0,WallHeight*0.34f), FVector(2.35f,2.35f,WallHeight*0.72f));
+            AddBox(Towers, P + FVector(0,0,WallHeight*0.34f), FVector(4.7f,4.7f,WallHeight*0.72f/100.0f));
             AddBox(Towers, P + FVector(0,0,WallHeight*0.76f), FVector(2.65f,2.65f,0.65f));
             AddBox(Roofs, P + FVector(0,0,WallHeight*1.25f), FVector(2.8f,2.8f,2.7f));
             for (int32 Level = 0; Level < 4; ++Level)
@@ -163,7 +163,7 @@ void AHKCastleWorldGenerator::BuildCastle()
         for (int32 SY : {-1,1})
         {
             const FVector P(SX * 1450.0f, SY * 1150.0f, 0.0f);
-            AddBox(Towers, P + FVector(0,0,1850), FVector(1.15f,1.15f,23.0f));
+            AddBox(Towers, P + FVector(0,0,1850), FVector(2.3f,2.3f,23.0f));
             AddBox(Roofs, P + FVector(0,0,3150), FVector(1.55f,1.55f,3.0f));
         }
     }
