@@ -67,7 +67,11 @@ Use native Sky Atmosphere, Volumetric Clouds, Exponential Height Fog, Niagara an
 
 A radial impulse alone does not magically fracture an ordinary static mesh: the target must be a correctly authored and configured Geometry Collection. Use Chaos Cache for authored destruction sequences where deterministic playback is needed. Do not make every environmental object destructible; reserve Chaos simulation for important, readable set pieces.
 
-## Checkpoint persistence\n\n`UHKSaveSubsystem` provides Blueprint-callable save/load/existence functions through the Game Instance. The current version stores the player transform, health, inventory, and the first placed `AHKWorldDirector` time/weather state. It uses a versioned `UHKWorldSaveGame` payload and a configurable slot name. Quest flags, container state, NPC state, destroyed set pieces and stable per-region persistence are not yet included.\n\n## Existing C++ gameplay systems
+## Checkpoint persistence
+
+`UHKSaveSubsystem` provides Blueprint-callable save/load/existence functions through the Game Instance. The current version stores the player transform, health, inventory, and the first placed `AHKWorldDirector` time/weather state. It uses a versioned `UHKWorldSaveGame` payload and a configurable slot name. Quest flags, container state, NPC state, destroyed set pieces and stable per-region persistence are not yet included.
+
+## Existing C++ gameplay systems
 
 - Third-person character: camera, movement, jump, sprint and sphere-sweep interaction.
 - Inventory: stackable item counts, add/consume queries and change events.
@@ -80,7 +84,8 @@ A radial impulse alone does not magically fracture an ordinary static mesh: the 
 - World director: time-of-day, sun lighting, fog presets and Niagara storm rain.
 - Procedural forest: deterministic HISM placement of trees, rocks and pumpkins with ground projection.
 - Atmosphere actor: configurable forest, storm and wind audio loops with fades.
-- PCG world actor: assign and generate native Unreal PCG Graph assets.\n- Checkpoint persistence: player transform, health, inventory, world time and weather.
+- PCG world actor: assign and generate native Unreal PCG Graph assets.
+- Checkpoint persistence: player transform, health, inventory, world time and weather.
 - Chaos breakable actor: radial impulse controller for configured Geometry Collections.
 
 ## Visual quality and performance strategy
