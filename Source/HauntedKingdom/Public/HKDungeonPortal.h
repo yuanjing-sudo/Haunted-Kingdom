@@ -2,7 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "HKDungeonPortal.generated.h"
-class UBoxComponent;
+class UBoxComponent; class UPrimitiveComponent;
 UCLASS()
 class HAUNTEDKINGDOM_API AHKDungeonPortal:public AActor
 {
