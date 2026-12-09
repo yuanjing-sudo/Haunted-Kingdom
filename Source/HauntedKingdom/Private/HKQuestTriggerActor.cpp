@@ -1,6 +1,6 @@
 #include "HKQuestTriggerActor.h"
 
-#include "AHKCharacter.h"
+#include "HKCharacter.h"
 #include "Components/BoxComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Engine/GameInstance.h"
