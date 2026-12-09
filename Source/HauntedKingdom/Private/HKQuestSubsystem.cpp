@@ -21,16 +21,14 @@ bool UHKQuestSubsystem::StartQuest(UHKQuestDefinition* Definition)
 
     Definitions.Add(Definition->QuestId, Definition);
     FHKQuestProgressRecord& Record = Progress.FindOrAdd(Definition->QuestId);
-    if (!Record.bStarted)
+    Record.bStarted = true;
+    for (const FHKQuestObjectiveDefinition& Objective : Definition->Objectives)
     {
-        Record.bStarted = true;
-        for (const FHKQuestObjectiveDefinition& Objective : Definition->Objectives)
-        {
-            Record.ObjectiveCounts.FindOrAdd(Objective.ObjectiveId, 0);
-        }
-        Record.bCompleted = HasAllObjectivesCompleted(Definition->QuestId);
-        OnQuestChanged.Broadcast(Definition->QuestId);
+        int32& Count = Record.ObjectiveCounts.FindOrAdd(Objective.ObjectiveId, 0);
+        Count = FMath::Clamp(Count, 0, Objective.RequiredCount);
     }
+    Record.bCompleted = HasAllObjectivesCompleted(Definition->QuestId);
+    OnQuestChanged.Broadcast(Definition->QuestId);
     return true;
 }
 
@@ -45,10 +43,7 @@ bool UHKQuestSubsystem::AddObjectiveProgress(FName QuestId, FName ObjectiveId, i
 
     const FHKQuestObjectiveDefinition* Objective = (*DefinitionPtr)->Objectives.FindByPredicate(
         [ObjectiveId](const FHKQuestObjectiveDefinition& Entry) { return Entry.ObjectiveId == ObjectiveId; });
-    if (!Objective)
-    {
-        return false;
-    }
+    if (!Objective) return false;
 
     int32& Current = Record->ObjectiveCounts.FindOrAdd(ObjectiveId, 0);
     Current = FMath::Clamp(Current + Amount, 0, Objective->RequiredCount);
@@ -96,9 +91,19 @@ void UHKQuestSubsystem::RestoreProgress(const TMap<FName, FHKQuestProgressRecord
     Progress = SavedProgress;
     for (TPair<FName, FHKQuestProgressRecord>& Pair : Progress)
     {
-        Pair.Key.IsNone() ? Pair.Value.bStarted = false : Pair.Value.bStarted = Pair.Value.bStarted;
-        Pair.Value.bCompleted = Pair.Value.bCompleted && Pair.Value.bStarted;
+        if (Pair.Key.IsNone())
+        {
+            Pair.Value.bStarted = false;
+            Pair.Value.bCompleted = false;
+        }
+        else
+        {
+            Pair.Value.bCompleted = Pair.Value.bCompleted && Pair.Value.bStarted;
+        }
     }
+
+    // Definitions may be loaded after the save is restored. StartQuest normalizes their
+    // objective counts and recomputes completion when each definition becomes available.
     for (const TPair<FName, TObjectPtr<UHKQuestDefinition>>& Pair : Definitions)
     {
         if (FHKQuestProgressRecord* Record = Progress.Find(Pair.Key))
