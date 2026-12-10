@@ -151,3 +151,8 @@ The graph assets are serialized by the Unreal Editor when the script is run; the
 Hero landmarks are not delegated to random PCG scatter. The new C++ actor, AHKLandmarkAssembly, stores an authored modular layout, required hero-piece checks, named gameplay/cinematic anchors and protected-zone markers. It also owns a separate UPCGComponent for a deliberately bounded surrounding-dressing pass. Assign the landmark's authored Static Mesh modules and anchors in the Details panel, press Rebuild Landmark, then assign a suitable PCG graph for approved surroundings. See [Docs/AUTHORED_LANDMARK_PIPELINE.md](Docs/AUTHORED_LANDMARK_PIPELINE.md).
 
 The Geometry Scripting plugin is enabled for editor-time mesh authoring workflows. Use it to construct custom arches, stairs, trims and bespoke forms, then bake hero pieces to Static Mesh assets for the final Nanite/LOD/HLOD pipeline. Geometry Scripting is a Beta workflow; Dynamic Mesh Components have feature limitations, so they are not the default final rendering path.
+
+
+## Authored dungeon topology and validation
+
+The new AHKDungeonLayoutGenerator lets level designers author multi-route castle interiors, crypts and secret passages as stable room IDs and connection data. It validates room IDs and bounds, connection endpoints, locked-door key IDs, entrance/exit existence and graph reachability, then generates semantic room/corridor volumes plus room, encounter and door anchors for downstream level scripting and PCG. It deliberately does not pretend these markers are finished architecture or navmesh. See [Docs/DUNGEON_LAYOUT_PIPELINE.md](Docs/DUNGEON_LAYOUT_PIPELINE.md).
