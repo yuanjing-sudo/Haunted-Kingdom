@@ -88,8 +88,8 @@ void UHKWorldSimulationSubsystem::CaptureBiomeStates(TArray<FHKBiomeEcologyState
     TArray<FName> Keys;
     Biomes.GetKeys(Keys);
     Keys.Sort([](const FName& A,const FName& B){return A.ToString()<B.ToString();});
-    for(const FName& Key:Keys)
-        if(const FHKBiomeEcologyState* State=Biomes.Find(Key))OutStates.Add(*State);
+    for(int32 Index=0;Index<Keys.Num()&&Index<256;++Index)
+        if(const FHKBiomeEcologyState* State=Biomes.Find(Keys[Index]))OutStates.Add(*State);
 }
 void UHKWorldSimulationSubsystem::RestoreBiomeStates(const TArray<FHKBiomeEcologyState>& SavedStates)
 {
