@@ -113,7 +113,7 @@ validate_editor_script("Scripts/ue_editor/build_haunted_kingdom_pcg_advanced.py"
     "PCGGetLandscapeSettings","PCGGetPrimitiveSettings","PCGDifferenceSettings",
     "PCGSubgraphSettings","PCGLandscapeLayerSamplerSettings","LANDSCAPE_LAYER_BY_BIOME","CLUSTER_RECIPES"))
 validate_editor_script("Scripts/ue_editor/build_vertical_slice_map.py", (
-    "L_HauntedKingdom_VerticalSlice","HKSequencePuzzleSwitch","HKCheckpointActor","HKCastleDrainageOutlet","HKPatrolPoint","NavMeshBoundsVolume"))
+    "L_HauntedKingdom_VerticalSlice","HKSequencePuzzleSwitch","HKCheckpointActor","HKCastleDrainageOutlet","HKWildlifeHabitatRegion","HKBatRoostActor","ensure_bat_habitat_profile","DataAssetFactory","HKPatrolPoint","NavMeshBoundsVolume"))
 validate_editor_script("Scripts/ue_editor/audit_environment_assets.py", (
     "EditorAssetLibrary","nanite_settings","body_setup","environment_asset_audit.csv"))
 

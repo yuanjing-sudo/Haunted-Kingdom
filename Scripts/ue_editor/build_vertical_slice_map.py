@@ -59,6 +59,47 @@ def tag_actor(actor, tag):
         actor.tags = tags
 
 
+
+def ensure_bat_habitat_profile():
+    """Create an editable default Bat habitat Data Asset when it does not exist."""
+    asset_path = "/Game/HauntedKingdom/Data/Wildlife/DA_Habitat_Bat"
+    unreal.EditorAssetLibrary.make_directory("/Game/HauntedKingdom/Data/Wildlife")
+    profile = unreal.EditorAssetLibrary.load_asset(asset_path)
+    created = False
+    if not profile:
+        try:
+            factory = unreal.DataAssetFactory()
+            tools = unreal.AssetToolsHelpers.get_asset_tools()
+            profile = tools.create_asset(
+                "DA_Habitat_Bat", "/Game/HauntedKingdom/Data/Wildlife",
+                unreal.HKWildlifeHabitatProfile, factory)
+            created = bool(profile)
+        except Exception as exc:
+            log("Could not create Bat habitat Data Asset: " + str(exc))
+            return None
+    if profile and created:
+        for key, value in [
+            ("species_id", unreal.Name("Bat")),
+            ("preferred_moisture", 0.62),
+            ("moisture_tolerance", 0.38),
+            ("preferred_canopy", 0.68),
+            ("canopy_tolerance", 0.4),
+            ("preferred_temperature_c", 12.0),
+            ("temperature_tolerance_c", 17.0),
+            ("maximum_corruption", 0.58),
+            ("maximum_danger", 0.42),
+            ("maximum_human_disturbance", 0.38),
+            ("minimum_vegetation_health", 0.25),
+            ("nocturnal_preference", 0.96),
+            ("rain_tolerance", 0.72)
+        ]:
+            set_if(profile, key, value)
+        unreal.EditorAssetLibrary.save_asset(asset_path)
+    elif profile:
+        log("Using existing Bat habitat profile without overwriting designer tuning.")
+    return profile
+
+
 def main():
     unreal.EditorAssetLibrary.make_directory("/Game/Maps")
     if unreal.EditorAssetLibrary.does_asset_exist(MAP_PATH):
@@ -167,6 +208,23 @@ def main():
         set_if(drainage, "redirect_fraction", 0.95)
         set_if(drainage, "outlet_offset", unreal.Vector(950, 0, -180))
         set_if(drainage, "outlet_direction", unreal.Vector(1, 0, 0))
+
+    # Habitat and roost authoring connects the crypt/castle to the living-world
+    # systems. The Data Asset is editable and can be tuned after generation.
+    bat_profile = ensure_bat_habitat_profile()
+    habitat = spawn(unreal.HKWildlifeHabitatRegion, "CastleForest_Bat_Habitat", (0, 2250, 0))
+    if habitat:
+        set_if(habitat, "biome_id", unreal.Name("CastleForest"))
+        set_if(habitat, "bounds_extent", unreal.Vector(5000, 3200, 1400))
+        if bat_profile:
+            set_if(habitat, "profiles", [bat_profile])
+
+    roost = spawn(unreal.HKBatRoostActor, "Crypt_Ceiling_Bat_Roost", (0, -1350, 650))
+    if roost:
+        set_if(roost, "slot_count", 24)
+        set_if(roost, "stable_seed", 1709)
+        set_if(roost, "b_sheltered_from_rain", True)
+        set_if(roost, "b_inside_castle", True)
 
     trap = spawn(unreal.HKDamageTrap, "Crypt_Floor_Trap", (0, -950, 15))
     if trap:

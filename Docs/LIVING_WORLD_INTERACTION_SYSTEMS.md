@@ -26,7 +26,7 @@ For a convincing castle layout, position the destination lower than the capture 
 
 Create UHKWildlifeHabitatProfile data assets for each wildlife species. Configure preferred moisture, canopy, temperature, corruption tolerance, danger tolerance, human disturbance and activity preferences.
 
-Place AHKWildlifeHabitatRegion volumes over forest clearings, marsh edges, castle roofs, crypts and sheltered roost spaces. Add the appropriate species profiles and set the biome ID to match the world simulation biome. Overlapping regions use the highest priority.
+Place AHKWildlifeHabitatRegion volumes over forest clearings, marsh edges, castle roofs, crypts and sheltered roost spaces. Add the appropriate species profiles and set the biome ID to match the world simulation biome. Overlapping regions use the highest priority. The vertical-slice map builder now creates an editable default Bat habitat Data Asset when absent, places a CastleForest habitat volume, and adds a sheltered crypt roost. Existing profile assets are deliberately not overwritten on subsequent map-generation runs.
 
 UHKWildlifeHabitatSubsystem::EvaluateHabitat combines hydrology moisture, forest canopy and health, biome corruption, predator pressure, ambient danger, world temperature, time phase, weather, region quality, shelter and human disturbance.
 
