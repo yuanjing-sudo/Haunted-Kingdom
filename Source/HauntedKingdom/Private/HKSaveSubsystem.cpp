@@ -42,7 +42,7 @@ bool UHKSaveSubsystem::SaveCheckpoint(const FString& SlotName, int32 UserIndex)
         UGameplayStatics::CreateSaveGameObject(UHKWorldSaveGame::StaticClass()));
     if (!SaveObject) return false;
 
-    SaveObject->SaveVersion = 3;
+    SaveObject->SaveVersion = 4;
     SaveObject->PlayerTransform = Character->GetActorTransform();
     if (const UHKHealthComponent* Health = Character->GetHealthComponent())
         SaveObject->PlayerHealth = Health->GetHealth();
@@ -71,6 +71,7 @@ bool UHKSaveSubsystem::SaveCheckpoint(const FString& SlotName, int32 UserIndex)
         SaveObject->SimulationWeatherState=static_cast<uint8>(Snapshot.Weather);
         SaveObject->SimulationWeatherIntensity=Snapshot.WeatherIntensity;
         Simulation->CaptureBiomeStates(SaveObject->BiomeStates);
+        Simulation->CaptureHabitatDisturbanceStates(SaveObject->HabitatDisturbanceStates);
     }
     if(UHKHydrologySubsystem* Hydrology=GetWorld()->GetSubsystem<UHKHydrologySubsystem>())
         Hydrology->CaptureSaveData(SaveObject->HydrologyCells);
@@ -88,6 +89,7 @@ bool UHKSaveSubsystem::SaveCheckpoint(const FString& SlotName, int32 UserIndex)
     {
         AHKWildlifeHabitatRegion* Region=HabitatActors[Index];if(!IsValid(Region))continue;
         FHKHabitatRegionSaveData& RegionSave=SaveObject->HabitatRegions.AddDefaulted_GetRef();
+        RegionSave.PersistentRegionId=Region->GetPersistentRegionId();
         RegionSave.ActorName=Region->GetFName();
         RegionSave.HumanDisturbance=Region->GetHumanDisturbance();
     }
@@ -104,7 +106,7 @@ bool UHKSaveSubsystem::LoadCheckpoint(const FString& SlotName, int32 UserIndex)
 
     UHKWorldSaveGame* SaveObject = Cast<UHKWorldSaveGame>(
         UGameplayStatics::LoadGameFromSlot(SlotName, UserIndex));
-    if (!SaveObject || (SaveObject->SaveVersion != 1 && SaveObject->SaveVersion != 2 && SaveObject->SaveVersion != 3))
+    if (!SaveObject || (SaveObject->SaveVersion != 1 && SaveObject->SaveVersion != 2 && SaveObject->SaveVersion != 3 && SaveObject->SaveVersion != 4))
     {
         UE_LOG(LogTemp, Error, TEXT("HK Save: missing or unsupported save version in '%s'."), *SlotName);
         return false;
@@ -145,6 +147,7 @@ bool UHKSaveSubsystem::LoadCheckpoint(const FString& SlotName, int32 UserIndex)
             if(SaveObject->SimulationWeatherState<=static_cast<uint8>(EHKWeatherState::SupernaturalFog))
                 Simulation->SetWeather(static_cast<EHKWeatherState>(SaveObject->SimulationWeatherState),SaveObject->SimulationWeatherIntensity);
             Simulation->RestoreBiomeStates(SaveObject->BiomeStates);
+            if (SaveObject->SaveVersion >= 4) Simulation->RestoreHabitatDisturbanceStates(SaveObject->HabitatDisturbanceStates);
         }
         if(UHKHydrologySubsystem* Hydrology=GetWorld()->GetSubsystem<UHKHydrologySubsystem>())
             Hydrology->RestoreSaveData(SaveObject->HydrologyCells);
@@ -157,8 +160,14 @@ bool UHKSaveSubsystem::LoadCheckpoint(const FString& SlotName, int32 UserIndex)
             const FHKHabitatRegionSaveData& RegionSave=SaveObject->HabitatRegions[Index];
             if(!RegionSave.ActorName.IsNone())SavedDisturbance.Add(RegionSave.ActorName,FMath::Clamp(RegionSave.HumanDisturbance,0.0f,1.0f));
         }
-        for(TActorIterator<AHKWildlifeHabitatRegion> It(GetWorld());It;++It)
-            if(const float* Value=SavedDisturbance.Find(It->GetFName()))It->RestoreHumanDisturbance(*Value);
+        UHKWorldSimulationSubsystem* HabitatSimulation = GetWorld()->GetSubsystem<UHKWorldSimulationSubsystem>();
+        for (TActorIterator<AHKWildlifeHabitatRegion> It(GetWorld()); It; ++It)
+        {
+            AHKWildlifeHabitatRegion* Region = *It; if (!IsValid(Region)) continue;
+            if (SaveObject->SaveVersion >= 4 && Region->GetPersistentRegionId().IsValid())
+            { float CurrentValue = Region->GetHumanDisturbance(); if (HabitatSimulation) HabitatSimulation->RegisterHabitatRegion(Region->GetPersistentRegionId(), CurrentValue); }
+            else if (const float* LegacyValue = SavedDisturbance.Find(Region->GetFName())) Region->RestoreHumanDisturbance(*LegacyValue);
+        }
     }
     return true;
 }

@@ -18,7 +18,7 @@ void UHKWorldSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collectio
 void UHKWorldSimulationSubsystem::Deinitialize()
 {
     if (UWorld* World=GetWorld()) { World->GetTimerManager().ClearTimer(ClockTimer); World->GetTimerManager().ClearTimer(WeatherTimer); World->GetTimerManager().ClearTimer(EcologyTimer); }
-    Biomes.Reset(); Super::Deinitialize();
+    Biomes.Reset(); HabitatDisturbanceById.Reset(); Super::Deinitialize();
 }
 void UHKWorldSimulationSubsystem::SetWorldTime(double Hours,int32 Day)
 {
@@ -109,6 +109,40 @@ void UHKWorldSimulationSubsystem::RestoreBiomeStates(const TArray<FHKBiomeEcolog
         State.LastSimulationTime=GetWorld()?GetWorld()->GetTimeSeconds():0.0;
         Biomes.Add(State.BiomeId,State);
         OnBiomeStateChanged.Broadcast(State);
+    }
+}
+void UHKWorldSimulationSubsystem::RegisterHabitatRegion(const FGuid& RegionId, float& InOutDisturbance)
+{
+    if (!RegionId.IsValid()) return;
+    if (const float* SavedValue = HabitatDisturbanceById.Find(RegionId)) InOutDisturbance = *SavedValue;
+    InOutDisturbance = FMath::IsFinite(InOutDisturbance) ? FMath::Clamp(InOutDisturbance, 0.0f, 1.0f) : 0.0f;
+    HabitatDisturbanceById.Add(RegionId, InOutDisturbance);
+}
+void UHKWorldSimulationSubsystem::UnregisterHabitatRegion(const FGuid& RegionId, float HumanDisturbance)
+{
+    if (!RegionId.IsValid()) return;
+    const float SafeValue = FMath::IsFinite(HumanDisturbance) ? FMath::Clamp(HumanDisturbance, 0.0f, 1.0f) : 0.0f;
+    HabitatDisturbanceById.Add(RegionId, SafeValue);
+}
+void UHKWorldSimulationSubsystem::CaptureHabitatDisturbanceStates(TArray<FHKHabitatDisturbanceState>& OutStates) const
+{
+    OutStates.Reset(); TArray<FGuid> Keys; HabitatDisturbanceById.GetKeys(Keys);
+    Keys.Sort([](const FGuid& A, const FGuid& B) { return A.ToString() < B.ToString(); });
+    for (const FGuid& Key : Keys)
+    {
+        if (OutStates.Num() >= 4096) break;
+        if (const float* Value = HabitatDisturbanceById.Find(Key))
+        { FHKHabitatDisturbanceState& State = OutStates.AddDefaulted_GetRef(); State.RegionId = Key; State.HumanDisturbance = *Value; }
+    }
+}
+void UHKWorldSimulationSubsystem::RestoreHabitatDisturbanceStates(const TArray<FHKHabitatDisturbanceState>& SavedStates)
+{
+    HabitatDisturbanceById.Reset();
+    for (int32 Index = 0; Index < FMath::Min(SavedStates.Num(), 4096); ++Index)
+    {
+        const FHKHabitatDisturbanceState& State = SavedStates[Index]; if (!State.RegionId.IsValid()) continue;
+        const float Value = FMath::IsFinite(State.HumanDisturbance) ? FMath::Clamp(State.HumanDisturbance, 0.0f, 1.0f) : 0.0f;
+        HabitatDisturbanceById.Add(State.RegionId, Value);
     }
 }
 bool UHKWorldSimulationSubsystem::GetBiomeState(FName BiomeId,FHKBiomeEcologyState& OutState) const

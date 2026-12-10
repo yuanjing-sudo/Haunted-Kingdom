@@ -177,17 +177,17 @@ try:
         if token not in world_source: errors.append(f"World ecology persistence implementation missing {token}.")
     save_header = fetch(RAW + "Source/HauntedKingdom/Public/HKWorldSaveGame.h").decode("utf-8")
     save_source = fetch(RAW + "Source/HauntedKingdom/Private/HKSaveSubsystem.cpp").decode("utf-8")
-    if "SaveVersion = 3" not in save_header or "SaveVersion = 3" not in save_source:
+    if "SaveVersion = 4" not in save_header or "SaveVersion = 4" not in save_source:
         errors.append("World save format was not upgraded to version 3.")
-    for token in ("HydrologyCells","BiomeStates","SimulationWorldHours","ForestCells","ForestSimulationYears","HabitatRegions"):
+    for token in ("HydrologyCells","BiomeStates","SimulationWorldHours","ForestCells","ForestSimulationYears","HabitatRegions","HabitatDisturbanceStates"):
         if token not in save_header + save_source: errors.append(f"World save payload missing {token}.")
     habitat_region = fetch(RAW + "Source/HauntedKingdom/Private/HKWildlifeHabitatRegion.cpp").decode("utf-8")
-    for token in ("GetHumanDisturbance","RestoreHumanDisturbance"):
+    for token in ("GetHumanDisturbance","RestoreHumanDisturbance","GetPersistentRegionId","PersistentRegionId"):
         if token not in habitat_region + fetch(RAW + "Source/HauntedKingdom/Public/HKWildlifeHabitatRegion.h").decode("utf-8"):
             errors.append(f"Habitat disturbance persistence missing {token}.")
-    for token in ("CaptureSaveData","RestoreSaveData","CaptureBiomeStates","RestoreBiomeStates","ForestSimulationYears","HabitatRestoreLimit","HabitatActors.Sort"):
+    for token in ("CaptureSaveData","RestoreSaveData","CaptureBiomeStates","RestoreBiomeStates","CaptureHabitatDisturbanceStates","RestoreHabitatDisturbanceStates","ForestSimulationYears","HabitatRestoreLimit","HabitatActors.Sort"):
         if token not in save_source: errors.append(f"Checkpoint subsystem is not wired to {token}.")
-    if "SaveObject->SaveVersion != 3" not in save_source:
+    if "SaveObject->SaveVersion != 4" not in save_source or "SaveObject->SaveVersion != 3" not in save_source:
         errors.append("Checkpoint loader does not preserve compatibility with version 3 saves.")
     habitat = fetch(RAW + "Source/HauntedKingdom/Private/HKWildlifeHabitatSubsystem.cpp").decode("utf-8")
     for token in ("EvaluateHabitat","UHKHydrologySubsystem","UHKForestEcologySubsystem","AddBiomePressure"):

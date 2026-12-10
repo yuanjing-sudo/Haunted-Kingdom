@@ -21,6 +21,8 @@ public:
     void AddHumanDisturbance(float Amount);
     UFUNCTION(BlueprintPure,Category="Habitat|Quality") float GetHumanDisturbance() const{return HumanDisturbance;}
     void RestoreHumanDisturbance(float Value);
+    UFUNCTION(BlueprintPure, Category="Habitat|Identity") FGuid GetPersistentRegionId() const { return PersistentRegionId; }
+    UPROPERTY(EditInstanceOnly, BlueprintReadOnly, SaveGame, Category="Habitat|Identity") FGuid PersistentRegionId;
     UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Habitat|Identity") FName BiomeId=TEXT("CastleForest");
     UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Habitat|Identity") int32 Priority=0;
     UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Habitat|Profiles") TArray<TObjectPtr<UHKWildlifeHabitatProfile>> Profiles;

@@ -23,6 +23,13 @@ struct FHKBiomeEcologyState
     UPROPERTY(SaveGame,BlueprintReadOnly) double LastSimulationTime = 0.0;
 };
 USTRUCT(BlueprintType)
+struct FHKHabitatDisturbanceState
+{
+    GENERATED_BODY()
+    UPROPERTY(SaveGame, BlueprintReadOnly) FGuid RegionId;
+    UPROPERTY(SaveGame, BlueprintReadOnly) float HumanDisturbance = 0.0f;
+};
+USTRUCT(BlueprintType)
 struct FHKWorldSnapshot
 {
     GENERATED_BODY()
@@ -63,6 +70,10 @@ public:
     UFUNCTION(BlueprintPure,Category="World|Time") EHKWorldPhase GetWorldPhase() const { return Snapshot.Phase; }
     void CaptureBiomeStates(TArray<FHKBiomeEcologyState>& OutStates) const;
     void RestoreBiomeStates(const TArray<FHKBiomeEcologyState>& SavedStates);
+    void RegisterHabitatRegion(const FGuid& RegionId, float& InOutDisturbance);
+    void UnregisterHabitatRegion(const FGuid& RegionId, float HumanDisturbance);
+    void CaptureHabitatDisturbanceStates(TArray<FHKHabitatDisturbanceState>& OutStates) const;
+    void RestoreHabitatDisturbanceStates(const TArray<FHKHabitatDisturbanceState>& SavedStates);
 protected:
     UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="World|Time",meta=(ClampMin="0.01")) float RealSecondsPerGameHour=90.0f;
     UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="World|Time") bool bAdvanceTimeAutomatically=true;
@@ -73,6 +84,7 @@ protected:
 private:
     UPROPERTY() FHKWorldSnapshot Snapshot;
     UPROPERTY() TMap<FName,FHKBiomeEcologyState> Biomes;
+    TMap<FGuid,float> HabitatDisturbanceById;
     FTimerHandle ClockTimer,WeatherTimer,EcologyTimer;
     FRandomStream RandomStream;
     void ClockStep();

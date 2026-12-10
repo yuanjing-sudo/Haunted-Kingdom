@@ -12,6 +12,7 @@ USTRUCT()
 struct FHKHabitatRegionSaveData
 {
     GENERATED_BODY()
+    UPROPERTY(SaveGame) FGuid PersistentRegionId;
     UPROPERTY(SaveGame) FName ActorName=NAME_None;
     UPROPERTY(SaveGame) float HumanDisturbance=0.0f;
 };
@@ -21,7 +22,7 @@ class HAUNTEDKINGDOM_API UHKWorldSaveGame : public USaveGame
     GENERATED_BODY()
 public:
     UPROPERTY(VisibleAnywhere, SaveGame, Category="Save")
-    int32 SaveVersion = 3;
+    int32 SaveVersion = 4;
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category="Player")
     FTransform PlayerTransform = FTransform::Identity;
@@ -64,6 +65,9 @@ public:
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
     TArray<FHKHabitatRegionSaveData> HabitatRegions;
+
+    UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
+    TArray<FHKHabitatDisturbanceState> HabitatDisturbanceStates;
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category="Quest")
     TMap<FName, FHKQuestProgressRecord> QuestProgress;
