@@ -1,33 +1,29 @@
-# Bat creature and animation pipeline
+# Bat creature assets: acquisition and UE import
 
-## Pinned animated source asset
+## Public direct-download assets
 
-- **Asset:** Bat, v1 LOD0 GLB
-- **Publisher:** tevy.dev
-- **Pinned URL:** https://tevy.dev/models/bat/v1/lod0.glb
-- **Publisher-stated licence:** CC0 1.0 Universal
-- **Publisher-stated contents:** 4,384 triangles, three LODs, flying animation (0.3 s), hanging animation (2 s).
-- **Staging path:** `Content/ThirdParty/Bats/Source/Bat_CC0_v1.glb`
-- **Acquisition:** manually run the GitHub Actions workflow **Acquire bat creature assets**. The binary is not in the repository until that workflow successfully downloads and commits it.
+The GitHub Actions workflow **Acquire bat creature assets** downloads four files:
+- Tevy Bat LOD0, LOD1 and LOD2 GLBs. Publisher states CC0 1.0, 4,384 / 1,640 / 400 triangles, and fly + upside-down hang clips on the model page.
+- Polyfork Pale-Eyed Crypt Bat GLB. Publisher describes separately articulated named parts (wings, wing tips, head, ears, legs and feet). The publisher's asset page states use is permitted; redistribution of the mesh is under CC BY 4.0 with attribution.
 
-## Other candidate animation sources
+Files are staged in `Content/ThirdParty/Bats/Source`; the downloader writes `asset_manifest.json` with source URL, licence note, byte size and SHA-256. Source URLs and licence statements are documented at:
+- https://tevy.dev/models/bat
+- https://polyfork.dev/asset/bat-base
 
-- [Animated Monsters Bat](https://models.codelove.in/models/q-monsters-bat/) — publisher describes a rigged CC0 GLB and a 10-animation pack. Verify the downloaded archive's licence file and animation quality before adoption.
-- [Flying Bat Character](https://greyfroggames.itch.io/flying-bat-character) — publisher states CC BY 4.0 and lists fly, sit, wing expansion and hang clips. Retain attribution and licence if imported.
-- [Pale-Eyed Crypt Bat](https://polyfork.dev/asset/bat-base) — publisher describes independently articulated wing/limb parts. Verify the exact edition's licence before redistribution.
+## Publisher-gated asset
 
-Only the pinned tevy GLB is included in the automated acquisition workflow. The other entries are candidates, not included assets.
+GreyFrogGames Flying Bat Character lists four animations (fly, sit, expand wings, hang), five textures and GLB format under CC BY 4.0. Its downloadable Tier 1 ZIP is served through the publisher's itch.io download flow. This repository does not scrape or bypass that flow. Obtain the ZIP from https://greyfroggames.itch.io/flying-bat-character and place it in `Content/ThirdParty/Bats/Source`; the editor import script detects ZIP files as well, but extraction/import may require manually extracting the ZIP first.
 
-## UE 5.9 import
+## Import into Unreal Engine 5.9
 
-1. Import the GLB as a Skeletal Mesh using an available glTF/Interchange importer, or open it in Blender and export FBX if the importer is unavailable.
-2. Confirm the skeleton, skin weights, embedded materials and both animation clips imported correctly.
-3. Create a Blueprint child of `AHKBatCreature`; assign the skeletal mesh and map the hanging, flying, takeoff, landing, perch and grooming clips to its exposed properties.
-4. Tune `HangingRotationOffset` for the skeleton's forward/up axes. Call `HangFrom` with a ceiling or branch component; call `PerchAt` for upright resting.
-5. Test animation looping, clip transitions, claw attachment and scale in the actual level.
-6. For production animation, add alert/head tracking, wing-fold adjustment, drop launch, bank turns, dive/pull-up, braking flare, landing/claw latch, grooming and sleep-twitch clips.
-7. Keep full skeletal animation for close bats. Use Niagara/instanced silhouettes or simplified animation for distant swarms.
+1. Run **Acquire bat creature assets** from the repository's GitHub Actions tab. This commits the publicly accessible GLBs into the source staging folder.
+2. Pull the latest repository changes.
+3. Open the project in UE 5.9. Enable the glTF/Interchange importer and the Python Editor Script plugin if they are not already enabled.
+4. In Unreal Editor, open the Output Log and execute `Scripts/ue_editor/import_bat_assets.py` with the Python console/Execute Python Script workflow.
+5. Review `/Game/ThirdParty/Bats/Imported`. The importer reports the assets it created; importer support and asset type depend on the installed glTF pipeline.
+6. Check the Tevy skeletal mesh and its fly/hang clips. Check Polyfork's named articulated parts; its GLB may import as a hierarchy of static meshes rather than a skinned skeletal mesh. It is still useful for custom animation/rigging, but is not automatically compatible with `AHKBatCreature`.
+7. Do not treat LOD0/1/2 as automatically wired Unreal LODs. They are separately staged GLBs and must be configured as mesh LODs in the editor if the importer does not do so.
 
-## Code scope
+## Limitations and validation
 
-`AHKBatCreature` provides a stateful actor controller for hanging, perching, takeoff, flight and landing, with exposed animation assets and basic target steering. It does not procedurally generate a rig or fabricate animation clips. The visible wing flap, membrane deformation, toe/claw grasp, ear motion and body breathing come from the imported skeletal mesh and animation data. UE 5.9 import, compilation and in-level animation tests remain to be performed.
+The script imports files through Unreal's installed asset importer; it cannot launch the Unreal Editor from GitHub Actions. A successful GitHub asset download is not proof of a successful UE import. The editor import, skeleton/animation verification, material review and in-game test must be performed in UE 5.9. Preserve the attribution notice for the Polyfork model and the GreyFrogGames pack.
