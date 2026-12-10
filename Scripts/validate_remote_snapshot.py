@@ -19,7 +19,12 @@ if GITHUB_TOKEN:
     HEADERS["Authorization"] = f"Bearer {GITHUB_TOKEN}"
 
 def fetch(url: str) -> bytes:
-    request = urllib.request.Request(url, headers=HEADERS)
+    request_headers = dict(HEADERS)
+    # The token is only needed for the rate-limited GitHub API tree request;
+    # never forward it to raw.githubusercontent.com asset downloads.
+    if not url.startswith("https://api.github.com/"):
+        request_headers.pop("Authorization", None)
+    request = urllib.request.Request(url, headers=request_headers)
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()
 
