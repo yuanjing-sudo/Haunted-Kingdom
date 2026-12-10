@@ -166,3 +166,8 @@ The forest generator now supports authored navigation-trail splines with configu
 ## High-fidelity tree physics
 
 Interactive hero trees now support a skeletal-mesh/Physics-Asset path with an anchored, breakable root constraint, distributed aerodynamic wind loads, impulse-driven felling and optional reset/regrowth. The static-mesh fallback remains a single rigid trunk and is not branch-deformable. Use static HISM/PCG foliage for distant forests and reserve articulated Chaos trees for a small number of close-up set pieces. See [Docs/HIGH_FIDELITY_TREE_PHYSICS.md](Docs/HIGH_FIDELITY_TREE_PHYSICS.md).
+
+
+## Bat creatures and animated roosting wildlife
+
+`AHKBatCreature` provides hanging, perched, takeoff, flight and landing states with configurable skeletal animation clips and basic flight steering. A pinned CC0 animated bat GLB can be acquired using the **Acquire bat creature assets** GitHub Actions workflow; the binary is staged under `Content/ThirdParty/Bats/Source` after the workflow succeeds. The actor needs an imported skeletal mesh and assigned animation assets to display wing flapping, upside-down hanging, grooming and landing. See [Docs/BAT_CREATURE_PIPELINE.md](Docs/BAT_CREATURE_PIPELINE.md).
