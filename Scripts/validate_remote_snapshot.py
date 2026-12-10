@@ -122,6 +122,13 @@ def validate_editor_script(path: str, tokens: tuple[str, ...]) -> None:
 validate_editor_script("Scripts/ue_editor/build_haunted_kingdom_pcg_advanced.py", (
     "PCGGetLandscapeSettings","PCGGetPrimitiveSettings","PCGDifferenceSettings",
     "PCGSubgraphSettings","PCGLandscapeLayerSamplerSettings","LANDSCAPE_LAYER_BY_BIOME","CLUSTER_RECIPES"))
+try:
+    biome_actor = fetch(RAW + "Source/HauntedKingdom/Private/HKBiomeRegionActor.cpp").decode("utf-8")
+    for token in ("HashCombine(BiomeHash, RegionHash)", "GetActorLocation()", "PointsPerSquaredMeter", "DuplicateObject<UPCGGraph>"):
+        if token not in biome_actor: errors.append(f"Biome PCG deterministic generation integration missing {token}.")
+except Exception as exc:
+    errors.append(f"Biome PCG deterministic generation validation failed: {exc}")
+
 validate_editor_script("Scripts/ue_editor/build_vertical_slice_map.py", (
     "L_HauntedKingdom_VerticalSlice","HKSequencePuzzleSwitch","HKCheckpointActor","HKCastleDrainageOutlet","HKWildlifeHabitatRegion","HKBatRoostActor","HKBatColonyDirector","bind_imported_bat_appearance","ensure_bat_habitat_profile","DataAssetFactory","HKPatrolPoint","NavMeshBoundsVolume"))
 validate_editor_script("Scripts/ue_editor/audit_environment_assets.py", (

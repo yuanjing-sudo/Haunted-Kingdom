@@ -110,8 +110,18 @@ void AHKBiomeRegionActor::ApplyBiomeConfiguration()
     // Give every biome type a reproducible random stream, while allowing
     // designers to create deterministic variants with SeedOffset.
     const uint32 BiomeHash = GetTypeHash(BiomeDefinition->BiomeId);
-    PCGComponent->Seed = static_cast<int32>(73129u + BiomeHash +
-        static_cast<uint32>(BiomeDefinition->SeedOffset));
+    // Quantise the region origin to one metre so small editor float noise does
+    // not reshuffle a biome, while separately placed regions do not tile the
+    // exact same random pattern across their bounds.
+    const FVector RegionLocation = GetActorLocation();
+    uint32 RegionHash = HashCombine(
+        GetTypeHash(FMath::RoundToInt(RegionLocation.X / 100.0f)),
+        GetTypeHash(FMath::RoundToInt(RegionLocation.Y / 100.0f)));
+    RegionHash = HashCombine(RegionHash,
+        GetTypeHash(FMath::RoundToInt(RegionLocation.Z / 100.0f)));
+    const uint32 StableSeed = 73129u + HashCombine(BiomeHash, RegionHash) +
+        static_cast<uint32>(BiomeDefinition->SeedOffset);
+    PCGComponent->Seed = static_cast<int32>(StableSeed);
 }
 
 void AHKBiomeRegionActor::GenerateBiome()
