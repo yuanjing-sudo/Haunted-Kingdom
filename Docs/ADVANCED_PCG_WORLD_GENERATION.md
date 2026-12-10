@@ -46,3 +46,9 @@ The script is intentionally non-destructive: existing advanced graphs are kept. 
 - Target hardware maintains acceptable generation time, frame time and memory.
 
 The existing `build_haunted_kingdom_pcg.py` remains available as the original six-biome baseline.
+
+## Per-region deterministic variation
+
+`AHKBiomeRegionActor::ApplyBiomeConfiguration` now applies a reproducible component seed derived from the biome ID plus `UHKBiomeDefinition::SeedOffset`. That means seeded PCG nodes in the graph can produce stable biome-specific results, and designers can vary two regions of the same biome by assigning different offsets. The PCG component's Seed is a real engine property; it is not a cosmetic metadata field.
+
+`DensityMultiplier` remains a design-data field and is **not yet wired into these graph branches**. Do not assume changing it scales output density until a matching exposed graph parameter and per-instance override are added to the graph assets. The current graph recipe controls density through each layer's Surface Sampler settings.
