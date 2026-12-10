@@ -176,3 +176,8 @@ Interactive hero trees now support a skeletal-mesh/Physics-Asset path with an an
 ## Bat model source assets
 
 The bat asset acquisition workflow has successfully downloaded and committed four GLB source files: Tevy Bat LOD0/LOD1/LOD2 (CC0) and Polyfork Pale-Eyed Crypt Bat (publisher's stated commercial-use terms; CC BY 4.0 applies when redistributing the mesh). See `Content/ThirdParty/Bats/Source/asset_manifest.json` for hashes and provenance. Run `Scripts/ue_editor/import_bat_assets.py` inside Unreal Editor 5.9 with a compatible glTF/Interchange importer enabled to create editor assets under `/Game/ThirdParty/Bats/Imported`. This editor import has not been run or verified in this environment. The GreyFrogGames Flying Bat Character pack is listed in the documentation but is not included; it must be obtained through its publisher's itch.io download flow.
+
+
+## Advanced native PCG graph library
+
+For a substantially deeper native PCG pass, run [the advanced UE 5.9 PCG authoring script](Scripts/ue_editor/build_haunted_kingdom_pcg_advanced.py) inside the Unreal Editor. It authors 10 biome graph recipes at four independent world-detail scales plus five spline-driven infrastructure families (roads, castle walls, fences, bridges and riverbanks). It lives in a separate `/Game/HauntedKingdom/PCG_Advanced` folder and does not overwrite the original graph library. See [the advanced PCG production guide](Docs/ADVANCED_PCG_WORLD_GENERATION.md) for wiring, profiling and quality gates. These are graph recipes authored by the editor script; they become actual .uasset files only after the script is run successfully in UE 5.9.
