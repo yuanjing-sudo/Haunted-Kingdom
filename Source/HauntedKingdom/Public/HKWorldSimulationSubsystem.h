@@ -12,15 +12,15 @@ USTRUCT(BlueprintType)
 struct FHKBiomeEcologyState
 {
     GENERATED_BODY()
-    UPROPERTY(BlueprintReadOnly) FName BiomeId = NAME_None;
-    UPROPERTY(BlueprintReadOnly) float WildlifeActivity = 0.5f;
-    UPROPERTY(BlueprintReadOnly) float PredatorPressure = 0.1f;
-    UPROPERTY(BlueprintReadOnly) float VegetationHealth = 1.0f;
-    UPROPERTY(BlueprintReadOnly) float Corruption = 0.0f;
-    UPROPERTY(BlueprintReadOnly) float Moisture = 0.5f;
-    UPROPERTY(BlueprintReadOnly) float AmbientDanger = 0.0f;
-    UPROPERTY(BlueprintReadOnly) int32 ActivePopulationEstimate = 0;
-    UPROPERTY(BlueprintReadOnly) double LastSimulationTime = 0.0;
+    UPROPERTY(SaveGame,BlueprintReadOnly) FName BiomeId = NAME_None;
+    UPROPERTY(SaveGame,BlueprintReadOnly) float WildlifeActivity = 0.5f;
+    UPROPERTY(SaveGame,BlueprintReadOnly) float PredatorPressure = 0.1f;
+    UPROPERTY(SaveGame,BlueprintReadOnly) float VegetationHealth = 1.0f;
+    UPROPERTY(SaveGame,BlueprintReadOnly) float Corruption = 0.0f;
+    UPROPERTY(SaveGame,BlueprintReadOnly) float Moisture = 0.5f;
+    UPROPERTY(SaveGame,BlueprintReadOnly) float AmbientDanger = 0.0f;
+    UPROPERTY(SaveGame,BlueprintReadOnly) int32 ActivePopulationEstimate = 0;
+    UPROPERTY(SaveGame,BlueprintReadOnly) double LastSimulationTime = 0.0;
 };
 USTRUCT(BlueprintType)
 struct FHKWorldSnapshot
@@ -61,6 +61,8 @@ public:
     UFUNCTION(BlueprintPure,Category="World|Simulation") FHKWorldSnapshot GetSnapshot() const { return Snapshot; }
     UFUNCTION(BlueprintPure,Category="World|Ecology") bool GetBiomeState(FName BiomeId,FHKBiomeEcologyState& OutState) const;
     UFUNCTION(BlueprintPure,Category="World|Time") EHKWorldPhase GetWorldPhase() const { return Snapshot.Phase; }
+    void CaptureBiomeStates(TArray<FHKBiomeEcologyState>& OutStates) const;
+    void RestoreBiomeStates(const TArray<FHKBiomeEcologyState>& SavedStates);
 protected:
     UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="World|Time",meta=(ClampMin="0.01")) float RealSecondsPerGameHour=90.0f;
     UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="World|Time") bool bAdvanceTimeAutomatically=true;

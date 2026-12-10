@@ -65,15 +65,62 @@ void UHKHydrologySubsystem::ApplyRainfall(const FVector& P,float Radius,float Am
 {
     const float R=FMath::Max(0.0f,Radius),A=FMath::Max(0.0f,Amount);
     if(R<=KINDA_SMALL_NUMBER){FHKHydrologyCell& C=FindOrCreateCell(P);C.SurfaceWater=FMath::Clamp(C.SurfaceWater+A,0.0f,1.5f);return;}
-    const float S=FMath::Max(200.0f,CellSizeCm);const int32 N=FMath::Clamp(FMath::CeilToInt(R/S),1,12);
+    const float S=FMath::Max(200.0f,CellSizeCm);const int32 N=FMath::Clamp(FMath::CeilToInt(R/S)+1,1,13);
+    const FIntPoint Center=ToGrid(P);
     for(int32 Y=-N;Y<=N;++Y)for(int32 X=-N;X<=N;++X)
     {
-        const FIntPoint Center=ToGrid(P);
-        const FVector Q((Center.X+X+0.5f)*S,(Center.Y+Y+0.5f)*S,P.Z);
-        const float D=FVector::Dist2D(Q,P);if(D>R)continue;
+        const FIntPoint Grid=Center+FIntPoint(X,Y);
+        const float MinX=Grid.X*S,MaxX=(Grid.X+1)*S,MinY=Grid.Y*S,MaxY=(Grid.Y+1)*S;
+        const float ClosestX=FMath::Clamp(P.X,MinX,MaxX),ClosestY=FMath::Clamp(P.Y,MinY,MaxY);
+        const float D=FVector::Dist2D(P,FVector(ClosestX,ClosestY,P.Z));if(D>R)continue;
+        const FVector Q((Grid.X+0.5f)*S,(Grid.Y+0.5f)*S,P.Z);
         FHKHydrologyCell& C=FindOrCreateCell(Q);C.SurfaceWater=FMath::Clamp(C.SurfaceWater+A*(1.0f-D/FMath::Max(1.0f,R)),0.0f,1.5f);
     }
 }
+void UHKHydrologySubsystem::CaptureSaveData(TArray<FHKHydrologySaveCell>& OutCells,int32 MaxCells) const
+{
+    OutCells.Reset();
+    TArray<FIntPoint> SortedKeys;
+    Cells.GetKeys(SortedKeys);
+    SortedKeys.Sort([](const FIntPoint& A,const FIntPoint& B)
+    {
+        return A.Y==B.Y?A.X<B.X:A.Y<B.Y;
+    });
+    const int32 Limit=FMath::Clamp(MaxCells,0,8192);
+    OutCells.Reserve(FMath::Min(SortedKeys.Num(),Limit));
+    for(int32 Index=0;Index<SortedKeys.Num()&&Index<Limit;++Index)
+    {
+        const FHKHydrologyCell* Cell=Cells.Find(SortedKeys[Index]);
+        if(!Cell)continue;
+        FHKHydrologySaveCell& Saved=OutCells.AddDefaulted_GetRef();
+        Saved.Grid=Cell->Grid;Saved.SoilMoisture=Cell->SoilMoisture;
+        Saved.SurfaceWater=Cell->SurfaceWater;Saved.Compaction=Cell->Compaction;
+        Saved.ElevationCm=Cell->ElevationCm;Saved.Sediment=Cell->Sediment;
+        Saved.FlowDirection=Cell->FlowDirection;Saved.RandomSeed=Cell->RandomSeed;
+    }
+}
+void UHKHydrologySubsystem::RestoreSaveData(const TArray<FHKHydrologySaveCell>& SavedCells)
+{
+    Cells.Reset();CellKeys.Reset();PendingRunoff.Reset();Accumulator=0.0f;Cursor=0;
+    const int32 RestoreLimit=FMath::Min(SavedCells.Num(),8192);
+    for(int32 Index=0;Index<RestoreLimit;++Index)
+    {
+        const FHKHydrologySaveCell& Saved=SavedCells[Index];
+        if(Cells.Contains(Saved.Grid)||!FMath::IsFinite(Saved.SoilMoisture)||
+            !FMath::IsFinite(Saved.SurfaceWater)||!FMath::IsFinite(Saved.Compaction)||
+            !FMath::IsFinite(Saved.ElevationCm)||!FMath::IsFinite(Saved.Sediment)||
+            !FMath::IsFinite(Saved.FlowDirection.X)||!FMath::IsFinite(Saved.FlowDirection.Y))continue;
+        FHKHydrologyCell Cell;
+        Cell.Grid=Saved.Grid;Cell.SoilMoisture=FMath::Clamp(Saved.SoilMoisture,0.0f,1.0f);
+        Cell.SurfaceWater=FMath::Clamp(Saved.SurfaceWater,0.0f,1.5f);
+        Cell.Compaction=FMath::Clamp(Saved.Compaction,0.0f,1.0f);
+        Cell.ElevationCm=Saved.ElevationCm;Cell.Sediment=FMath::Clamp(Saved.Sediment,0.0f,1.0f);
+        Cell.FlowDirection=Saved.FlowDirection.GetClampedToMaxSize(1.0f);
+        Cell.RandomSeed=Saved.RandomSeed;
+        Cells.Add(Cell.Grid,Cell);CellKeys.Add(Cell.Grid);
+    }
+}
+
 void UHKHydrologySubsystem::AddRunoff(const FVector& P,const FVector& Direction,float Amount)
 {
     if(Amount<=0.0f)return;FHKHydrologyCell& C=FindOrCreateCell(P);C.SurfaceWater=FMath::Clamp(C.SurfaceWater+Amount,0.0f,1.5f);
@@ -83,12 +130,15 @@ float UHKHydrologySubsystem::DrainSurfaceWater(const FVector& P,float Radius,flo
 {
     const float R=FMath::Max(0.0f,Radius),Budget=FMath::Max(0.0f,MaximumAmount);if(Budget<=0.0f)return 0.0f;
     if(R<=KINDA_SMALL_NUMBER){FHKHydrologyCell& C=FindOrCreateCell(P);const float Take=FMath::Min(C.SurfaceWater,Budget);C.SurfaceWater-=Take;return Take;}
-    const float S=FMath::Max(200.0f,CellSizeCm);const int32 N=FMath::Clamp(FMath::CeilToInt(R/S),1,12);float Removed=0.0f;
+    const float S=FMath::Max(200.0f,CellSizeCm);const int32 N=FMath::Clamp(FMath::CeilToInt(R/S)+1,1,13);
+    const FIntPoint Center=ToGrid(P);float Removed=0.0f;
     for(int32 Y=-N;Y<=N&&Removed<Budget;++Y)for(int32 X=-N;X<=N&&Removed<Budget;++X)
     {
-        const FIntPoint Center=ToGrid(P);
-        const FVector Q((Center.X+X+0.5f)*S,(Center.Y+Y+0.5f)*S,P.Z);
-        if(FVector::Dist2D(Q,P)>R)continue;
+        const FIntPoint Grid=Center+FIntPoint(X,Y);
+        const float MinX=Grid.X*S,MaxX=(Grid.X+1)*S,MinY=Grid.Y*S,MaxY=(Grid.Y+1)*S;
+        const float ClosestX=FMath::Clamp(P.X,MinX,MaxX),ClosestY=FMath::Clamp(P.Y,MinY,MaxY);
+        if(FVector::Dist2D(P,FVector(ClosestX,ClosestY,P.Z))>R)continue;
+        const FVector Q((Grid.X+0.5f)*S,(Grid.Y+0.5f)*S,P.Z);
         FHKHydrologyCell& C=FindOrCreateCell(Q);
         const float Take=FMath::Min(C.SurfaceWater,Budget-Removed);C.SurfaceWater-=Take;Removed+=Take;
     }
@@ -97,12 +147,15 @@ float UHKHydrologySubsystem::DrainSurfaceWater(const FVector& P,float Radius,flo
 void UHKHydrologySubsystem::ApplyCompaction(const FVector& P,float Radius,float Severity)
 {
     const float R=FMath::Max(0.0f,Radius),V=FMath::Clamp(Severity,0.0f,1.0f),S=FMath::Max(200.0f,CellSizeCm);
-    const int32 N=FMath::Clamp(FMath::CeilToInt(R/S),0,12);
+    const int32 N=FMath::Clamp(FMath::CeilToInt(R/S)+1,1,13);
+    const FIntPoint Center=ToGrid(P);
     for(int32 Y=-N;Y<=N;++Y)for(int32 X=-N;X<=N;++X)
     {
-        const FIntPoint Center=ToGrid(P);
-        const FVector Q((Center.X+X+0.5f)*S,(Center.Y+Y+0.5f)*S,P.Z);
-        const float D=FVector::Dist2D(Q,P);if(D>R)continue;
+        const FIntPoint Grid=Center+FIntPoint(X,Y);
+        const float MinX=Grid.X*S,MaxX=(Grid.X+1)*S,MinY=Grid.Y*S,MaxY=(Grid.Y+1)*S;
+        const float ClosestX=FMath::Clamp(P.X,MinX,MaxX),ClosestY=FMath::Clamp(P.Y,MinY,MaxY);
+        const float D=FVector::Dist2D(P,FVector(ClosestX,ClosestY,P.Z));if(D>R)continue;
+        const FVector Q((Grid.X+0.5f)*S,(Grid.Y+0.5f)*S,P.Z);
         FHKHydrologyCell& C=FindOrCreateCell(Q);const float F=R>0?1.0f-D/R:1.0f;
         C.Compaction=FMath::Clamp(C.Compaction+V*F*0.35f,0.0f,1.0f);C.SoilMoisture=FMath::Clamp(C.SoilMoisture-V*F*0.08f,0.0f,1.0f);
     }

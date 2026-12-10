@@ -6,6 +6,8 @@
 #include "HKWorldDirector.h"
 #include "HKWorldSaveGame.h"
 #include "HKQuestSubsystem.h"
+#include "HKHydrologySubsystem.h"
+#include "HKWorldSimulationSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
@@ -38,7 +40,7 @@ bool UHKSaveSubsystem::SaveCheckpoint(const FString& SlotName, int32 UserIndex)
         UGameplayStatics::CreateSaveGameObject(UHKWorldSaveGame::StaticClass()));
     if (!SaveObject) return false;
 
-    SaveObject->SaveVersion = 2;
+    SaveObject->SaveVersion = 3;
     SaveObject->PlayerTransform = Character->GetActorTransform();
     if (const UHKHealthComponent* Health = Character->GetHealthComponent())
         SaveObject->PlayerHealth = Health->GetHealth();
@@ -59,6 +61,17 @@ bool UHKSaveSubsystem::SaveCheckpoint(const FString& SlotName, int32 UserIndex)
         SaveObject->WeatherState = static_cast<uint8>(It->GetWeather());
         break;
     }
+    if(UHKWorldSimulationSubsystem* Simulation=GetWorld()->GetSubsystem<UHKWorldSimulationSubsystem>())
+    {
+        const FHKWorldSnapshot Snapshot=Simulation->GetSnapshot();
+        SaveObject->SimulationWorldHours=Snapshot.WorldHours;
+        SaveObject->SimulationDayNumber=Snapshot.DayNumber;
+        SaveObject->SimulationWeatherState=static_cast<uint8>(Snapshot.Weather);
+        SaveObject->SimulationWeatherIntensity=Snapshot.WeatherIntensity;
+        Simulation->CaptureBiomeStates(SaveObject->BiomeStates);
+    }
+    if(UHKHydrologySubsystem* Hydrology=GetWorld()->GetSubsystem<UHKHydrologySubsystem>())
+        Hydrology->CaptureSaveData(SaveObject->HydrologyCells);
 
     const bool bSaved = UGameplayStatics::SaveGameToSlot(SaveObject, SlotName, UserIndex);
     if (!bSaved) UE_LOG(LogTemp, Error, TEXT("HK Save: failed to write slot '%s'."), *SlotName);
@@ -72,7 +85,7 @@ bool UHKSaveSubsystem::LoadCheckpoint(const FString& SlotName, int32 UserIndex)
 
     UHKWorldSaveGame* SaveObject = Cast<UHKWorldSaveGame>(
         UGameplayStatics::LoadGameFromSlot(SlotName, UserIndex));
-    if (!SaveObject || (SaveObject->SaveVersion != 1 && SaveObject->SaveVersion != 2))
+    if (!SaveObject || (SaveObject->SaveVersion != 1 && SaveObject->SaveVersion != 2 && SaveObject->SaveVersion != 3))
     {
         UE_LOG(LogTemp, Error, TEXT("HK Save: missing or unsupported save version in '%s'."), *SlotName);
         return false;
@@ -104,6 +117,18 @@ bool UHKSaveSubsystem::LoadCheckpoint(const FString& SlotName, int32 UserIndex)
             It->SetWeather(static_cast<EHKWeather>(SaveObject->WeatherState));
             break;
         }
+    }
+    if(SaveObject->SaveVersion>=3)
+    {
+        if(UHKWorldSimulationSubsystem* Simulation=GetWorld()->GetSubsystem<UHKWorldSimulationSubsystem>())
+        {
+            Simulation->SetWorldTime(SaveObject->SimulationWorldHours,SaveObject->SimulationDayNumber);
+            if(SaveObject->SimulationWeatherState<=static_cast<uint8>(EHKWeatherState::SupernaturalFog))
+                Simulation->SetWeather(static_cast<EHKWeatherState>(SaveObject->SimulationWeatherState),SaveObject->SimulationWeatherIntensity);
+            Simulation->RestoreBiomeStates(SaveObject->BiomeStates);
+        }
+        if(UHKHydrologySubsystem* Hydrology=GetWorld()->GetSubsystem<UHKHydrologySubsystem>())
+            Hydrology->RestoreSaveData(SaveObject->HydrologyCells);
     }
     return true;
 }

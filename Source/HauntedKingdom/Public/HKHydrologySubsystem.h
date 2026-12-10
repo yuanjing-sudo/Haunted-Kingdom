@@ -21,6 +21,19 @@ struct FHKHydrologyCell
     FVector2D FlowDirection=FVector2D::ZeroVector;
     int32 RandomSeed=1;
 };
+USTRUCT()
+struct FHKHydrologySaveCell
+{
+    GENERATED_BODY()
+    UPROPERTY(SaveGame) FIntPoint Grid=FIntPoint::ZeroValue;
+    UPROPERTY(SaveGame) float SoilMoisture=0.45f;
+    UPROPERTY(SaveGame) float SurfaceWater=0.0f;
+    UPROPERTY(SaveGame) float Compaction=0.0f;
+    UPROPERTY(SaveGame) float ElevationCm=0.0f;
+    UPROPERTY(SaveGame) float Sediment=0.0f;
+    UPROPERTY(SaveGame) FVector2D FlowDirection=FVector2D::ZeroVector;
+    UPROPERTY(SaveGame) int32 RandomSeed=1;
+};
 UCLASS()
 class HAUNTEDKINGDOM_API UHKHydrologySubsystem:public UTickableWorldSubsystem
 {
@@ -38,6 +51,8 @@ public:
     UFUNCTION(BlueprintCallable,Category="Haunted Kingdom|Hydrology") float DrainSurfaceWater(const FVector& WorldPosition,float RadiusCm,float MaximumAmount);
     UFUNCTION(BlueprintCallable,Category="Haunted Kingdom|Hydrology") void ApplyCompaction(const FVector& WorldPosition,float RadiusCm,float Severity);
     UFUNCTION(BlueprintPure,Category="Haunted Kingdom|Hydrology") int32 GetActiveCellCount() const{return Cells.Num();}
+    void CaptureSaveData(TArray<FHKHydrologySaveCell>& OutCells,int32 MaxCells=8192) const;
+    void RestoreSaveData(const TArray<FHKHydrologySaveCell>& SavedCells);
 protected:
     UPROPERTY(EditAnywhere,Category="Hydrology|Simulation",meta=(ClampMin="200.0")) float CellSizeCm=1000.0f;
     UPROPERTY(EditAnywhere,Category="Hydrology|Simulation",meta=(ClampMin="0.1")) float StepSeconds=2.0f;

@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
 #include "HKQuestSubsystem.h"
+#include "HKHydrologySubsystem.h"
+#include "HKWorldSimulationSubsystem.h"
 #include "HKWorldSaveGame.generated.h"
 
 UCLASS()
@@ -11,7 +13,7 @@ class HAUNTEDKINGDOM_API UHKWorldSaveGame : public USaveGame
     GENERATED_BODY()
 public:
     UPROPERTY(VisibleAnywhere, SaveGame, Category="Save")
-    int32 SaveVersion = 2;
+    int32 SaveVersion = 3;
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category="Player")
     FTransform PlayerTransform = FTransform::Identity;
@@ -27,6 +29,24 @@ public:
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
     uint8 WeatherState = 0;
+
+    UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
+    double SimulationWorldHours = 18.0;
+
+    UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
+    int32 SimulationDayNumber = 1;
+
+    UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
+    uint8 SimulationWeatherState = static_cast<uint8>(EHKWeatherState::Mist);
+
+    UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
+    float SimulationWeatherIntensity = 0.28f;
+
+    UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
+    TArray<FHKSavedHydrologyCell> HydrologyCells;
+
+    UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
+    TArray<FHKBiomeEcologyState> BiomeStates;
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category="Quest")
     TMap<FName, FHKQuestProgressRecord> QuestProgress;

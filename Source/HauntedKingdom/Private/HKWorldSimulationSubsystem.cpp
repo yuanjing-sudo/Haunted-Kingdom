@@ -82,6 +82,35 @@ void UHKWorldSimulationSubsystem::ReportWildlifePopulation(FName BiomeId,int32 P
         OnBiomeStateChanged.Broadcast(*State);
     }
 }
+void UHKWorldSimulationSubsystem::CaptureBiomeStates(TArray<FHKBiomeEcologyState>& OutStates) const
+{
+    OutStates.Reset();
+    TArray<FName> Keys;
+    Biomes.GetKeys(Keys);
+    Keys.Sort([](const FName& A,const FName& B){return A.ToString()<B.ToString();});
+    for(const FName& Key:Keys)
+        if(const FHKBiomeEcologyState* State=Biomes.Find(Key))OutStates.Add(*State);
+}
+void UHKWorldSimulationSubsystem::RestoreBiomeStates(const TArray<FHKBiomeEcologyState>& SavedStates)
+{
+    Biomes.Reset();
+    const int32 RestoreLimit=FMath::Min(SavedStates.Num(),256);
+    for(int32 Index=0;Index<RestoreLimit;++Index)
+    {
+        FHKBiomeEcologyState State=SavedStates[Index];
+        if(State.BiomeId.IsNone())continue;
+        State.WildlifeActivity=FMath::IsFinite(State.WildlifeActivity)?FMath::Clamp(State.WildlifeActivity,0.0f,1.0f):0.5f;
+        State.PredatorPressure=FMath::IsFinite(State.PredatorPressure)?FMath::Clamp(State.PredatorPressure,0.0f,1.0f):0.1f;
+        State.VegetationHealth=FMath::IsFinite(State.VegetationHealth)?FMath::Clamp(State.VegetationHealth,0.0f,1.0f):1.0f;
+        State.Corruption=FMath::IsFinite(State.Corruption)?FMath::Clamp(State.Corruption,0.0f,1.0f):0.0f;
+        State.Moisture=FMath::IsFinite(State.Moisture)?FMath::Clamp(State.Moisture,0.0f,1.0f):0.5f;
+        State.AmbientDanger=FMath::IsFinite(State.AmbientDanger)?FMath::Clamp(State.AmbientDanger,0.0f,1.0f):0.0f;
+        State.ActivePopulationEstimate=FMath::Clamp(State.ActivePopulationEstimate,0,100000);
+        State.LastSimulationTime=GetWorld()?GetWorld()->GetTimeSeconds():0.0;
+        Biomes.Add(State.BiomeId,State);
+        OnBiomeStateChanged.Broadcast(State);
+    }
+}
 bool UHKWorldSimulationSubsystem::GetBiomeState(FName BiomeId,FHKBiomeEcologyState& OutState) const
 {
     const FHKBiomeEcologyState* Found=Biomes.Find(BiomeId); if (!Found) return false; OutState=*Found; return true;
