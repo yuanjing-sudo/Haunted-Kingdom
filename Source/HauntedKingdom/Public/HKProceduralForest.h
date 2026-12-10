@@ -2,7 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "HKProceduralForest.generated.h"
-class UHierarchicalInstancedStaticMeshComponent;
+class UHierarchicalInstancedStaticMeshComponent;\nclass USplineComponent;
 UCLASS()
 class HAUNTEDKINGDOM_API AHKProceduralForest:public AActor
 {
@@ -15,14 +15,14 @@ protected:
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly,Category="Generation") TObjectPtr<USceneComponent> SceneRoot;
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly,Category="Generation") TObjectPtr<UHierarchicalInstancedStaticMeshComponent> Trees;
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly,Category="Generation") TObjectPtr<UHierarchicalInstancedStaticMeshComponent> Rocks;
- UPROPERTY(VisibleAnywhere,BlueprintReadOnly,Category="Generation") TObjectPtr<UHierarchicalInstancedStaticMeshComponent> Pumpkins;
+ UPROPERTY(VisibleAnywhere,BlueprintReadOnly,Category="Generation") TObjectPtr<UHierarchicalInstancedStaticMeshComponent> Pumpkins;\n UPROPERTY(VisibleAnywhere,BlueprintReadOnly,Category="Generation|Navigation") TObjectPtr<USplineComponent> NavigationTrail;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Meshes") TObjectPtr<UStaticMesh> TreeMesh;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Meshes") TObjectPtr<UStaticMesh> RockMesh;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Meshes") TObjectPtr<UStaticMesh> PumpkinMesh;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Layout",meta=(ClampMin="1",ClampMax="10000")) int32 InstanceCount=900;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Layout",meta=(ClampMin="100")) float Radius=6500.0f;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Layout",meta=(ClampMin="0")) float ClearRadius=900.0f;
- UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Layout") int32 Seed=73129;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Layout") int32 Seed=73129;\n UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Layout",meta=(ClampMin="0.0")) float MinimumTreeSpacing=260.0f;\n UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Navigation") bool bRespectNavigationTrail=true;\n UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Navigation",meta=(ClampMin="0.0")) float NavigationClearanceRadius=420.0f;\n UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Navigation") bool bTreesBlockNavigation=true;\n UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Physics") bool bEnableTreeCollision=true;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Density",meta=(ClampMin="0",ClampMax="1")) float RockChance=0.22f;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Density",meta=(ClampMin="0",ClampMax="1")) float PumpkinChance=0.12f;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Density") float MinScale=0.75f;
