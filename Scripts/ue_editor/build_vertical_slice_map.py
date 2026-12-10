@@ -25,7 +25,7 @@ def spawn(cls, name, location, rotation=None):
         tags = list(actor.tags)
         tags.append(unreal.Name("HKVerticalSliceGenerated"))
         actor.tags = tags
-    else
+    else:
         log("FAILED to spawn " + name + " (" + str(cls) + ")")
     return actor
 
