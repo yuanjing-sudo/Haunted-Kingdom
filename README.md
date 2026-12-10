@@ -161,3 +161,8 @@ The new AHKDungeonLayoutGenerator lets level designers author multi-route castle
 ## Forest navigation and interactive tree physics
 
 The forest generator now supports authored navigation-trail splines with configurable foliage clearance, spatial-hash tree spacing, collision and navigation relevance settings, deterministic ground projection and slope filtering. A separate `AHKInteractiveTree` actor supports damage/impact-driven Chaos falling and optional regrowth. Keep dense HISM forests static and reserve dynamic physics trees for deliberate interaction points. Runtime navigation updates require a correctly configured dynamic Recast Nav Mesh. See [Docs/FOREST_NAVIGATION_PHYSICS.md](Docs/FOREST_NAVIGATION_PHYSICS.md).
+
+
+## High-fidelity tree physics
+
+Interactive hero trees now support a skeletal-mesh/Physics-Asset path with an anchored, breakable root constraint, distributed aerodynamic wind loads, impulse-driven felling and optional reset/regrowth. The static-mesh fallback remains a single rigid trunk and is not branch-deformable. Use static HISM/PCG foliage for distant forests and reserve articulated Chaos trees for a small number of close-up set pieces. See [Docs/HIGH_FIDELITY_TREE_PHYSICS.md](Docs/HIGH_FIDELITY_TREE_PHYSICS.md).
