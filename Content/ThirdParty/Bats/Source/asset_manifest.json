@@ -1,0 +1,47 @@
+{
+  "notice": "Source assets; import in UE using Scripts/ue_editor/import_bat_assets.py.",
+  "assets": [
+    {
+      "file": "Tevy_Bat_v1_LOD0.glb",
+      "url": "https://tevy.dev/models/bat/v1/lod0.glb",
+      "publisher": "tevy.dev",
+      "license": "CC0 1.0",
+      "bytes": 461248,
+      "sha256": "dc1c018a06650a50c112fbd431b91ff6693d2169c1f701e2bf45fbdedd15e6c4"
+    },
+    {
+      "file": "Tevy_Bat_v1_LOD1.glb",
+      "url": "https://tevy.dev/models/bat/v1/lod1.glb",
+      "publisher": "tevy.dev",
+      "license": "CC0 1.0",
+      "bytes": 156356,
+      "sha256": "94df6ad63855cc769ab028ba1f400e74d64e51ad1c0104ee04fd05c2aeb891d8"
+    },
+    {
+      "file": "Tevy_Bat_v1_LOD2.glb",
+      "url": "https://tevy.dev/models/bat/v1/lod2.glb",
+      "publisher": "tevy.dev",
+      "license": "CC0 1.0",
+      "bytes": 61080,
+      "sha256": "8688f98500b9f534d03da62fb77f3a7e19fb3f9eb325e12b64253c6bad74b401"
+    },
+    {
+      "file": "Polyfork_Pale_Eyed_Crypt_Bat.glb",
+      "url": "https://polyfork.dev/cdn/bat-base.glb",
+      "publisher": "Polyfork",
+      "license": "CC BY 4.0 for redistribution; publisher permits use without attribution",
+      "bytes": 1674648,
+      "sha256": "ba305fbe728407273881070c60820a3cb4afbff9d1fda4a34ef7f05d4f82e4a4"
+    }
+  ],
+  "manual_download": [
+    {
+      "publisher": "GreyFrogGames",
+      "asset": "Flying Bat Character",
+      "url": "https://greyfroggames.itch.io/flying-bat-character",
+      "file": "Tier1__FlyingBat.zip",
+      "license": "CC BY 4.0",
+      "note": "The publisher serves this ZIP through its itch.io download flow. Obtain it from the publisher page and place it in this folder; this workflow does not scrape that flow."
+    }
+  ]
+}\n
