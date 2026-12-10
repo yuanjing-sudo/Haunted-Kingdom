@@ -26,10 +26,12 @@ void AHKEnemyAIController::OnPossess(APawn* InPawn)
         TArray<AActor*> TaggedPoints;
         for (TActorIterator<AActor> It(GetWorld()); It; ++It)
             if (IsValid(*It) && It->ActorHasTag(TEXT("HKPatrolPoint"))) TaggedPoints.Add(*It);
-        TaggedPoints.Sort([this](const AActor& A, const AActor& B)
+        TaggedPoints.Sort([this](const AActor* A, const AActor* B)
         {
-            return FVector::DistSquared(Enemy->GetActorLocation(), A.GetActorLocation())
-                < FVector::DistSquared(Enemy->GetActorLocation(), B.GetActorLocation());
+            if (!IsValid(A)) return false;
+            if (!IsValid(B)) return true;
+            return FVector::DistSquared(Enemy->GetActorLocation(), A->GetActorLocation())
+                < FVector::DistSquared(Enemy->GetActorLocation(), B->GetActorLocation());
         });
         if (TaggedPoints.Num() > 1) SetPatrolRoute(TaggedPoints, true);
     }
