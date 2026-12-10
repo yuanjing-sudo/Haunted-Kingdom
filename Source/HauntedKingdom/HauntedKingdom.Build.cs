@@ -1,5 +1,4 @@
 using UnrealBuildTool;
-
 public class HauntedKingdom : ModuleRules
 {
     public HauntedKingdom(ReadOnlyTargetRules Target) : base(Target)
@@ -8,7 +7,7 @@ public class HauntedKingdom : ModuleRules
         PublicDependencyModuleNames.AddRange(new string[]
         {
             "Core", "CoreUObject", "Engine", "InputCore",
-            "PCG", "Niagara"
+            "PCG", "Niagara", "AIModule", "NavigationSystem", "GameplayTasks"
         });
     }
 }
