@@ -1,27 +1,40 @@
-"""Create production-oriented Unreal PCG graph assets for Haunted Kingdom.
+"""Build layered, seeded Unreal PCG biome graphs for Haunted Kingdom.
 
-Run inside UE 5.9 Editor:
-  Tools > Execute Python Script
-  select this file: Scripts/ue_editor/build_haunted_kingdom_pcg.py
+Run in UE 5.9 Editor: Tools > Execute Python Script.
+Creates six native PCG graph assets. Each graph has three independent
+ecological/prop-density layers which are merged before graph output:
+  1) canopy / large landmarks
+  2) mid-story / structural dressing
+  3) ground cover / small clutter
 
-The script creates six biome graphs. Each graph samples the landscape surface,
-applies density/transform processing, and uses weighted mesh spawning. Imported
-meshes are discovered from Content/ThirdParty/Kenney and Content/Environment.
-The graph is intentionally safe to rerun: existing generated assets are rebuilt.
+The graph assets are created by the UE Editor Python API; this script must be
+run inside the target UE project. It never downloads or embeds third-party art.
 """
 import unreal
 
 ROOT = "/Game/HauntedKingdom/PCG"
 ASSET_ROOTS = ["/Game/ThirdParty/Kenney", "/Game/Environment"]
+MAX_MESHES_PER_BRANCH = 32
+
+# Biome-specific keyword filters keep the visual language coherent.
 BIOMES = [
     ("Darkwood", ("tree", "pine", "fir", "forest", "log", "stump", "mushroom", "rock", "stone", "fern", "bush")),
-    ("Swamp", ("tree", "dead", "root", "rock", "stone", "mushroom", "reed", "stump")),
-    ("DeadOrchard", ("tree", "dead", "branch", "root", "rock", "stone", "pumpkin")),
-    ("PumpkinFields", ("pumpkin", "hay", "fence", "crate", "barrel", "tree", "rock")),
-    ("Graveyard", ("grave", "tomb", "stone", "statue", "dead", "tree", "fence")),
+    ("Swamp", ("tree", "dead", "root", "rock", "stone", "mushroom", "reed", "stump", "log", "bush")),
+    ("DeadOrchard", ("tree", "dead", "branch", "root", "rock", "stone", "pumpkin", "log")),
+    ("PumpkinFields", ("pumpkin", "hay", "fence", "crate", "barrel", "tree", "rock", "straw")),
+    ("Graveyard", ("grave", "tomb", "stone", "statue", "dead", "tree", "fence", "crypt")),
     ("CastleExterior", ("castle", "wall", "stone", "pillar", "arch", "ruin", "rock", "debris", "torch", "lantern")),
 ]
-MAX_MESHES_PER_GRAPH = 32
+
+# Density is deliberately layered rather than scattering every mesh at one rate.
+LAYERS = [
+    {"name": "Canopy", "tokens": ("tree", "pine", "fir", "tower", "statue", "pillar", "large", "crypt", "castle", "wall"),
+     "density": 0.0045, "spacing": 1150.0, "ratio": 0.92, "scale": (0.82, 1.28), "yaw": 180.0},
+    {"name": "Midstory", "tokens": ("bush", "fern", "root", "reed", "pumpkin", "grave", "fence", "barrel", "crate", "mushroom", "rock", "stump"),
+     "density": 0.018, "spacing": 560.0, "ratio": 0.78, "scale": (0.72, 1.42), "yaw": 180.0},
+    {"name": "GroundCover", "tokens": ("stone", "rock", "log", "debris", "grass", "flower", "mushroom", "straw", "branch", "small"),
+     "density": 0.032, "spacing": 300.0, "ratio": 0.62, "scale": (0.55, 1.65), "yaw": 180.0},
+]
 
 def log(message):
     unreal.log("[HauntedKingdom PCG] " + str(message))
@@ -31,153 +44,202 @@ def safe_set(obj, prop, value):
         obj.set_editor_property(prop, value)
         return True
     except Exception as exc:
-        log("Could not set %s: %s" % (prop, exc))
+        log("Optional property %s unavailable: %s" % (prop, exc))
         return False
 
-def pin_name(pin, fallback):
-    for key in ("label", "properties"):
-        try:
-            value = pin.get_editor_property(key)
-            if key == "label" and value:
-                return str(value)
-        except Exception:
-            pass
+def get_pin_name(pin, fallback):
+    try:
+        label = pin.get_editor_property("label")
+        if label:
+            return str(label)
+    except Exception:
+        pass
     return fallback
 
-def choose_pin(pins, fallback):
-    if not pins:
-        return fallback
-    return pin_name(pins[0], fallback)
+def first_pin(node, direction, fallback):
+    try:
+        pins = node.get_editor_property(direction)
+        if pins:
+            return get_pin_name(pins[0], fallback)
+    except Exception:
+        pass
+    return fallback
 
-def discover_meshes(keywords):
-    found = []
+def connect(graph, source, target, source_pin="Out", target_pin="In"):
+    graph.add_edge(
+        source, first_pin(source, "output_pins", source_pin),
+        target, first_pin(target, "input_pins", target_pin)
+    )
+
+def discover_meshes(biome_tokens, layer_tokens):
+    tokens = tuple(set(biome_tokens).intersection(set(layer_tokens)))
+    # If a biome has no exact overlap, allow layer tokens; still never select
+    # every asset indiscriminately.
+    if not tokens:
+        tokens = layer_tokens
+    found = {}
     for root in ASSET_ROOTS:
         try:
             paths = unreal.EditorAssetLibrary.list_assets(root, recursive=True, include_folder=False)
         except Exception:
             paths = []
         for path in paths:
-            if not path.lower().endswith("." + path.split(".")[-1].lower()):
-                continue
-            if not path.lower().endswith("_c") and "." not in path.rsplit("/", 1)[-1]:
+            if "." not in path.rsplit("/", 1)[-1]:
                 continue
             name = path.rsplit("/", 1)[-1].split(".")[0].lower()
-            if not any(word in name for word in keywords):
+            if not any(token in name for token in tokens):
                 continue
             try:
                 asset = unreal.load_asset(path)
                 if isinstance(asset, unreal.StaticMesh):
-                    found.append(asset)
+                    found[asset.get_path_name()] = asset
             except Exception:
                 pass
-    # Stable order and unique object paths make runs deterministic.
-    unique = {mesh.get_path_name(): mesh for mesh in found}
-    return [unique[key] for key in sorted(unique)][:MAX_MESHES_PER_GRAPH]
+    return [found[key] for key in sorted(found)][:MAX_MESHES_PER_BRANCH]
 
-def configure_spawner(settings, meshes):
+def configure_weighted_spawner(settings, meshes, seed):
     if not meshes:
-        log("No matching imported meshes found. Graph will be generated with an empty weighted selector; import assets and rerun.")
+        log("This layer has no matching imported meshes; its spawner remains empty until assets are imported.")
         return 0
-
-    # UE 5.9 uses the weighted selector. Keep a deprecated-property fallback
-    # for installations where the Python wrapper exposes the legacy array.
+    safe_set(settings, "seed", seed)
+    safe_set(settings, "allow_merge_different_data_in_same_instanced_components", True)
     try:
         settings.set_mesh_selector_type(unreal.PCGMeshSelectorWeighted)
         selector = settings.get_editor_property("mesh_selector_parameters")
         entries = []
         for mesh in meshes:
-            entry = unreal.PCGMeshSelectorWeightedEntry(weight=1)
+            entry = unreal.PCGMeshSelectorWeightedEntry(weight=1.0)
             descriptor = entry.get_editor_property("descriptor")
-            safe_set(descriptor, "static_mesh", mesh)
+            if not safe_set(descriptor, "static_mesh", mesh):
+                continue
             safe_set(entry, "descriptor", descriptor)
             entries.append(entry)
         selector.set_editor_property("mesh_entries", entries)
         safe_set(settings, "mesh_selector_parameters", selector)
         return len(entries)
-    except Exception as weighted_error:
-        log("Weighted selector setup unavailable: %s" % weighted_error)
-
+    except Exception as exc:
+        log("Weighted selector API unavailable (%s); trying legacy mesh entries." % exc)
     try:
-        entries = [unreal.PCGStaticMeshSpawnerEntry(weight=1, mesh=mesh) for mesh in meshes]
+        entries = [unreal.PCGStaticMeshSpawnerEntry(weight=1.0, mesh=mesh) for mesh in meshes]
         settings.set_editor_property("meshes", entries)
         return len(entries)
-    except Exception as legacy_error:
-        log("Legacy mesh list setup unavailable: %s" % legacy_error)
+    except Exception as exc:
+        log("Legacy mesh selector unavailable: %s" % exc)
         return 0
 
-def make_graph(asset_name, title, keywords, density, spacing, seed):
+def add_layer_branch(graph, input_node, output_merge, biome_name, biome_tokens, layer, layer_index, seed):
+    layer_tokens = tuple(set(biome_tokens).union(set(layer["tokens"])))
+    meshes = discover_meshes(biome_tokens, layer["tokens"])
+    sampler_node, sampler = graph.add_node_of_type(unreal.PCGSurfaceSamplerSettings)
+    safe_set(sampler, "points_per_squared_meter", layer["density"])
+    safe_set(sampler, "point_extents", unreal.Vector(layer["spacing"] * 0.5, layer["spacing"] * 0.5, 180.0))
+    safe_set(sampler, "looseness", 0.9)
+    safe_set(sampler, "apply_density_to_points", True)
+    sampler_node.set_node_position(-760, layer_index * 300)
+    connect(graph, input_node, sampler_node)
+
+    density_node, density_settings = graph.add_node_of_type(unreal.PCGDensityFilterSettings)
+    density_node.set_node_position(-500, layer_index * 300)
+    connect(graph, sampler_node, density_node)
+
+    select_cls = getattr(unreal, "PCGSelectPointsSettings", None)
+    previous = density_node
+    if select_cls:
+        select_node, select_settings = graph.add_node_of_type(select_cls)
+        safe_set(select_settings, "ratio", layer["ratio"])
+        safe_set(select_settings, "seed", seed + 17)
+        select_node.set_node_position(-250, layer_index * 300)
+        connect(graph, density_node, select_node)
+        previous = select_node
+
+    transform_node, transform = graph.add_node_of_type(unreal.PCGTransformPointsSettings)
+    safe_set(transform, "rotation_min", unreal.Rotator(0.0, -layer["yaw"], 0.0))
+    safe_set(transform, "rotation_max", unreal.Rotator(0.0, layer["yaw"], 0.0))
+    safe_set(transform, "scale_min", unreal.Vector(layer["scale"][0], layer["scale"][0], layer["scale"][0]))
+    safe_set(transform, "scale_max", unreal.Vector(layer["scale"][1], layer["scale"][1], layer["scale"][1]))
+    safe_set(transform, "uniform_scale", True)
+    safe_set(transform, "seed", seed + 31)
+    transform_node.set_node_position(20, layer_index * 300)
+    connect(graph, previous, transform_node)
+
+    spawner_node, spawner = graph.add_node_of_type(unreal.PCGStaticMeshSpawnerSettings)
+    mesh_count = configure_weighted_spawner(spawner, meshes, seed + 101)
+    spawner_node.set_node_position(300, layer_index * 300)
+    connect(graph, transform_node, spawner_node)
+    connect(graph, spawner_node, output_merge)
+    log("%s / %s: %d selected meshes" % (biome_name, layer["name"], mesh_count))
+    return mesh_count
+
+def make_graph(asset_name, biome_name, biome_tokens, seed):
     asset_path = ROOT + "/" + asset_name
-    existing = unreal.load_asset(asset_path)
-    if existing:
+    if unreal.EditorAssetLibrary.does_asset_exist(asset_path):
         unreal.EditorAssetLibrary.delete_asset(asset_path)
 
-    tools = unreal.AssetToolsHelpers.get_asset_tools()
-    graph = tools.create_asset(asset_name, ROOT, unreal.PCGGraph, unreal.PCGGraphFactory())
+    graph = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+        asset_name, ROOT, unreal.PCGGraph, unreal.PCGGraphFactory()
+    )
     if not graph:
-        raise RuntimeError("Failed to create PCG graph asset " + asset_path)
-
-    safe_set(graph, "category", "Haunted Kingdom/" + title)
-    safe_set(graph, "description", "Landscape surface scatter for " + title + ". Seeded, weighted, instanced and partition-ready.")
+        raise RuntimeError("Could not create PCG graph " + asset_path)
+    safe_set(graph, "category", "Haunted Kingdom/Biomes/" + biome_name)
+    safe_set(graph, "description",
+             "Three-layer procedural biome: canopy, midstory and ground cover. "
+             "Seeded selection, transform variation and weighted mesh spawning.")
     safe_set(graph, "use_hierarchical_generation", True)
 
     input_node = graph.get_input_node()
     output_node = graph.get_output_node()
     if not input_node or not output_node:
-        raise RuntimeError("PCG graph input/output nodes unavailable in this UE build")
+        raise RuntimeError("PCG graph input/output nodes are unavailable.")
 
-    sampler_node, sampler = graph.add_node_of_type(unreal.PCGSurfaceSamplerSettings)
-    safe_set(sampler, "points_per_squared_meter", density)
-    safe_set(sampler, "point_extents", unreal.Vector(spacing * 0.5, spacing * 0.5, 150.0))
-    safe_set(sampler, "looseness", 0.75)
-    safe_set(sampler, "apply_density_to_points", True)
-    sampler_node.set_node_position(-500, 0)
-
-    density_node, density_settings = graph.add_node_of_type(unreal.PCGDensityFilterSettings)
-    density_node.set_node_position(-180, 0)
-
-    transform_node, transform = graph.add_node_of_type(unreal.PCGTransformPointsSettings)
-    transform_node.set_node_position(120, 0)
-
-    spawner_node, spawner = graph.add_node_of_type(unreal.PCGStaticMeshSpawnerSettings)
-    safe_set(spawner, "seed", seed)
-    safe_set(spawner, "allow_merge_different_data_in_same_instanced_components", True)
-    mesh_count = configure_spawner(spawner, discover_meshes(keywords))
-    spawner_node.set_node_position(450, 0)
-
-    # Use actual pin labels exposed by the graph nodes rather than assuming
-    # localized display names. The common PCG pins are In/Out.
-    graph.add_edge(input_node, choose_pin(input_node.get_editor_property("output_pins"), "Out"),
-                   sampler_node, choose_pin(sampler_node.get_editor_property("input_pins"), "In"))
-    graph.add_edge(sampler_node, choose_pin(sampler_node.get_editor_property("output_pins"), "Out"),
-                   density_node, choose_pin(density_node.get_editor_property("input_pins"), "In"))
-    graph.add_edge(density_node, choose_pin(density_node.get_editor_property("output_pins"), "Out"),
-                   transform_node, choose_pin(transform_node.get_editor_property("input_pins"), "In"))
-    graph.add_edge(transform_node, choose_pin(transform_node.get_editor_property("output_pins"), "Out"),
-                   spawner_node, choose_pin(spawner_node.get_editor_property("input_pins"), "In"))
-    graph.add_edge(spawner_node, choose_pin(spawner_node.get_editor_property("output_pins"), "Out"),
-                   output_node, choose_pin(output_node.get_editor_property("input_pins"), "In"))
+    merge_cls = getattr(unreal, "PCGMergeSettings", None)
+    if not merge_cls:
+        log("PCGMergeSettings is not exposed by this editor build; using one compatible legacy branch.")
+        layer = LAYERS[1]
+        sampler_node, sampler = graph.add_node_of_type(unreal.PCGSurfaceSamplerSettings)
+        safe_set(sampler, "points_per_squared_meter", layer["density"])
+        safe_set(sampler, "point_extents", unreal.Vector(layer["spacing"] * 0.5, layer["spacing"] * 0.5, 180.0))
+        sampler_node.set_node_position(-500, 0)
+        connect(graph, input_node, sampler_node)
+        density_node, _ = graph.add_node_of_type(unreal.PCGDensityFilterSettings)
+        density_node.set_node_position(-200, 0)
+        connect(graph, sampler_node, density_node)
+        transform_node, transform = graph.add_node_of_type(unreal.PCGTransformPointsSettings)
+        safe_set(transform, "rotation_min", unreal.Rotator(0.0, -180.0, 0.0))
+        safe_set(transform, "rotation_max", unreal.Rotator(0.0, 180.0, 0.0))
+        safe_set(transform, "scale_min", unreal.Vector(0.7, 0.7, 0.7))
+        safe_set(transform, "scale_max", unreal.Vector(1.4, 1.4, 1.4))
+        safe_set(transform, "uniform_scale", True)
+        transform_node.set_node_position(80, 0)
+        connect(graph, density_node, transform_node)
+        spawner_node, spawner = graph.add_node_of_type(unreal.PCGStaticMeshSpawnerSettings)
+        configure_weighted_spawner(spawner, discover_meshes(biome_tokens, LAYERS[1]["tokens"]), seed)
+        spawner_node.set_node_position(360, 0)
+        connect(graph, transform_node, spawner_node)
+        connect(graph, spawner_node, output_node)
+    else:
+        merge_node, _ = graph.add_node_of_type(merge_cls)
+        merge_node.set_node_position(650, 0)
+        connect(graph, merge_node, output_node)
+        total = 0
+        for index, layer in enumerate(LAYERS):
+            total += add_layer_branch(
+                graph, input_node, merge_node, biome_name, biome_tokens,
+                layer, index, seed + index * 7919
+            )
+        log("%s total weighted mesh references: %d" % (biome_name, total))
 
     graph.force_notification_for_editor()
     unreal.EditorAssetLibrary.save_loaded_asset(graph)
-    log("%s: %d mesh entries; saved %s" % (title, mesh_count, asset_path))
-    return graph, mesh_count
+    log("Saved " + asset_path)
+    return graph
 
 def main():
     if not unreal.EditorAssetLibrary.does_directory_exist(ROOT):
         unreal.EditorAssetLibrary.make_directory(ROOT)
-    total_mesh_refs = 0
-    for index, (name, keywords) in enumerate(BIOMES):
-        # Sparse, varied spacing avoids turning every biome into uniform clutter.
-        density = [0.018, 0.024, 0.012, 0.009, 0.014, 0.020][index]
-        spacing = [650.0, 520.0, 850.0, 950.0, 720.0, 600.0][index]
-        graph, count = make_graph(
-            "PCG_" + name, name, keywords, density, spacing, 73129 + index * 7919
-        )
-        total_mesh_refs += count
-
+    for index, (name, tokens) in enumerate(BIOMES):
+        make_graph("PCG_" + name, name, tokens, 73129 + index * 7919)
     unreal.EditorAssetLibrary.save_directory(ROOT, only_if_is_dirty=False, recursive=True)
-    log("Completed six biome graphs. Total weighted mesh references: %d" % total_mesh_refs)
-    log("Assign the matching PCG graph to each HKBiomeRegionActor or PCG component and generate within bounded volumes.")
+    log("Six layered biome graphs created. Assign them to bounded HKBiomeRegionActor instances and generate.")
 
 if __name__ == "__main__":
     main()
