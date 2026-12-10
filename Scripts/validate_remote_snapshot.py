@@ -51,6 +51,8 @@ required = {
     "Source/HauntedKingdom/Private/HKWildlifeHabitatSubsystem.cpp",
     "Source/HauntedKingdom/Public/HKCastleDrainageOutlet.h",
     "Source/HauntedKingdom/Private/HKCastleDrainageOutlet.cpp",
+    "Source/HauntedKingdom/Public/HKBatColonyDirector.h",
+    "Source/HauntedKingdom/Private/HKBatColonyDirector.cpp",
 }
 for path in sorted(required - files):
     errors.append(f"Required file missing: {path}")
@@ -113,7 +115,7 @@ validate_editor_script("Scripts/ue_editor/build_haunted_kingdom_pcg_advanced.py"
     "PCGGetLandscapeSettings","PCGGetPrimitiveSettings","PCGDifferenceSettings",
     "PCGSubgraphSettings","PCGLandscapeLayerSamplerSettings","LANDSCAPE_LAYER_BY_BIOME","CLUSTER_RECIPES"))
 validate_editor_script("Scripts/ue_editor/build_vertical_slice_map.py", (
-    "L_HauntedKingdom_VerticalSlice","HKSequencePuzzleSwitch","HKCheckpointActor","HKCastleDrainageOutlet","HKWildlifeHabitatRegion","HKBatRoostActor","ensure_bat_habitat_profile","DataAssetFactory","HKPatrolPoint","NavMeshBoundsVolume"))
+    "L_HauntedKingdom_VerticalSlice","HKSequencePuzzleSwitch","HKCheckpointActor","HKCastleDrainageOutlet","HKWildlifeHabitatRegion","HKBatRoostActor","HKBatColonyDirector","ensure_bat_habitat_profile","DataAssetFactory","HKPatrolPoint","NavMeshBoundsVolume"))
 validate_editor_script("Scripts/ue_editor/audit_environment_assets.py", (
     "EditorAssetLibrary","nanite_settings","body_setup","environment_asset_audit.csv"))
 
@@ -152,8 +154,11 @@ try:
     for token in ("UHKWindFieldSubsystem","SampleWindAt","ApplyDisturbance","ApplyCompaction"):
         if token not in tree: errors.append(f"Interactive tree environmental integration missing {token}.")
     bats = fetch(RAW + "Source/HauntedKingdom/Private/HKBatColonySubsystem.cpp").decode("utf-8")
-    for token in ("EvaluateHabitat","TryAssignRoost","ReportWildlifePopulation"):
+    for token in ("EvaluateHabitat","TryAssignRoost","ReportWildlifePopulation","SetHabitatContext"):
         if token not in bats: errors.append(f"Bat colony habitat integration missing {token}.")
+    director = fetch(RAW + "Source/HauntedKingdom/Private/HKBatColonyDirector.cpp").decode("utf-8")
+    for token in ("ConfigureColonyNow","CreatureClass","SetHabitatContext"):
+        if token not in director: errors.append(f"Bat colony level director missing {token}.")
     castle = fetch(RAW + "Source/HauntedKingdom/Private/HKCastleDrainageOutlet.cpp").decode("utf-8")
     for token in ("DrainSurfaceWater","AddRunoff","PumpStep"):
         if token not in castle: errors.append(f"Castle drainage integration missing {token}.")

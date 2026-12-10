@@ -54,6 +54,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="Wildlife|Bats")
     void ConfigureColony(TSubclassOf<AHKBatCreature> CreatureClass,int32 DesiredPopulation,int32 RandomSeed);
 
+    UFUNCTION(BlueprintCallable, Category="Wildlife|Habitat")
+    void SetHabitatContext(FName SpeciesId,FName BiomeId);
+
     UFUNCTION(BlueprintCallable, Category="Wildlife|Bats")
     void SetDayProgress(float NormalizedDayProgress);
 
@@ -92,7 +95,7 @@ protected:
     FName HabitatSpeciesId = TEXT("Bat");
 
     UPROPERTY(EditAnywhere, Category="Wildlife|Habitat")
-    FName HabitatBiomeId = TEXT("CastleForest");
+    FName HabitatBiomeId = TEXT("TemperateForest");
 
 private:
     struct FResident

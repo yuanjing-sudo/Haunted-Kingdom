@@ -36,7 +36,7 @@ The bat colony now samples multiple candidate forage destinations and selects th
 
 The colony reads the world simulation clock rather than relying only on an independently configured day fraction. Population estimates are reported to the configured biome. Scared bats release their old roost reservations; at return time they search for a new available roost slot. The creature flight controller can now retarget a bat already taking off, flying or landing, avoiding the previous ignored-target issue.
 
-Author at least one habitat region with a Bat profile near the castle forest and place roosts inside sheltered volumes. Set HabitatBiomeId on the colony to the same biome ID.
+Author at least one habitat region with a Bat profile near the castle forest and place roosts inside sheltered volumes. The supplied vertical-slice profile and habitat region use TemperateForest to match the default forest ecology region. The map builder places an AHKBatColonyDirector configuration actor; assign its CreatureClass to a Blueprint subclass with the imported skeletal mesh and animation assets. Set HabitatBiomeId on the colony to the same biome ID as the habitat and forest regions.
 
 ## Tree physics and ecology
 

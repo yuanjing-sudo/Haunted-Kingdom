@@ -206,7 +206,7 @@ def main():
         set_if(drainage, "capture_radius_cm", 720.0)
         set_if(drainage, "pump_rate_per_step", 0.04)
         set_if(drainage, "redirect_fraction", 0.95)
-        set_if(drainage, "outlet_offset", unreal.Vector(950, 0, -180))
+        set_if(drainage, "outlet_offset", unreal.Vector(1450, 0, -180))
         set_if(drainage, "outlet_direction", unreal.Vector(1, 0, 0))
 
     # Habitat and roost authoring connects the crypt/castle to the living-world
@@ -214,7 +214,7 @@ def main():
     bat_profile = ensure_bat_habitat_profile()
     habitat = spawn(unreal.HKWildlifeHabitatRegion, "CastleForest_Bat_Habitat", (0, 2250, 0))
     if habitat:
-        set_if(habitat, "biome_id", unreal.Name("CastleForest"))
+        set_if(habitat, "biome_id", unreal.Name("TemperateForest"))
         set_if(habitat, "bounds_extent", unreal.Vector(5000, 3200, 1400))
         if bat_profile:
             set_if(habitat, "profiles", [bat_profile])
@@ -225,6 +225,15 @@ def main():
         set_if(roost, "stable_seed", 1709)
         set_if(roost, "b_sheltered_from_rain", True)
         set_if(roost, "b_inside_castle", True)
+
+    colony_director = spawn(unreal.HKBatColonyDirector, "Castle_Bat_Colony_Director", (0, 0, 0))
+    if colony_director:
+        set_if(colony_director, "desired_population", 24)
+        set_if(colony_director, "random_seed", 1709)
+        set_if(colony_director, "habitat_species_id", unreal.Name("Bat"))
+        set_if(colony_director, "habitat_biome_id", unreal.Name("TemperateForest"))
+        # Assign a Blueprint subclass with the imported bat skeletal mesh and
+        # animation assets in the Details panel before expecting visible bats.
 
     trap = spawn(unreal.HKDamageTrap, "Crypt_Floor_Trap", (0, -950, 15))
     if trap:

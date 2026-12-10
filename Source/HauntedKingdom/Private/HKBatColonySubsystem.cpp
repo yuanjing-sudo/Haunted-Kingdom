@@ -71,6 +71,18 @@ void UHKBatColonySubsystem::ConfigureColony(TSubclassOf<AHKBatCreature> Creature
     RefreshPopulation();
 }
 
+void UHKBatColonySubsystem::SetHabitatContext(FName SpeciesId,FName BiomeId)
+{
+    if(!SpeciesId.IsNone())HabitatSpeciesId=SpeciesId;
+    if(!BiomeId.IsNone())HabitatBiomeId=BiomeId;
+    if(UHKWorldSimulationSubsystem* Simulation=GetWorld()?GetWorld()->GetSubsystem<UHKWorldSimulationSubsystem>():nullptr)
+    {
+        FHKBiomeEcologyState Existing;
+        if(!Simulation->GetBiomeState(HabitatBiomeId,Existing))
+            Simulation->RegisterBiome(HabitatBiomeId,0.58f,0.0f);
+    }
+}
+
 void UHKBatColonySubsystem::SetDayProgress(float NormalizedDayProgress)
 {
     DayProgress=FMath::Fmod(FMath::Max(0.0f,NormalizedDayProgress),1.0f);
