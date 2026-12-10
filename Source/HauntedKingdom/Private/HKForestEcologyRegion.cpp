@@ -1,5 +1,6 @@
 #include "HKForestEcologyRegion.h"
 #include "HKForestEcologySubsystem.h"
+#include "HKWorldSimulationSubsystem.h"
 #include "Components/BoxComponent.h"
 #include "Engine/World.h"
 AHKForestEcologyRegion::AHKForestEcologyRegion()
@@ -25,6 +26,11 @@ void AHKForestEcologyRegion::BeginPlay()
 {
     Super::BeginPlay();
     if (UWorld* World = GetWorld()) {
+        if (UHKWorldSimulationSubsystem* WorldSimulation = World->GetSubsystem<UHKWorldSimulationSubsystem>()) {
+            FHKBiomeEcologyState ExistingState;
+            if (!WorldSimulation->GetBiomeState(BiomeId, ExistingState))
+                WorldSimulation->RegisterBiome(BiomeId, 0.5f, 0.0f);
+        }
         if (UHKForestEcologySubsystem* Ecology = World->GetSubsystem<UHKForestEcologySubsystem>())
             Ecology->RegisterRegion(this);
     }

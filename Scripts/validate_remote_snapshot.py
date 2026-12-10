@@ -119,6 +119,8 @@ try:
     for token in ("ApplyDisturbance","MaxCellsPerStep","FindRegion","SimulateCell"):
         if token not in ecology: errors.append(f"Ecology subsystem missing {token}.")
     if "EvaluateSite(Position)" not in forest: errors.append("Procedural forest is not connected to ecology site evaluation.")
+    region = fetch(RAW + "Source/HauntedKingdom/Private/HKForestEcologyRegion.cpp").decode("utf-8")
+    if "RegisterBiome(BiomeId" not in region: errors.append("Ecology regions are not registered with the world biome simulation.")
     for token in ("bUseEcologySimulation","MinimumEcologySuitability","WindResponse"):
         if token not in forest_header: errors.append(f"Procedural forest header missing integration property: {token}")
     wind_response = fetch(RAW + "Source/HauntedKingdom/Private/HKWindResponseComponent.cpp").decode("utf-8")
