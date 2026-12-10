@@ -16,6 +16,8 @@ enum class EHKThreatState : uint8
     Lost
 };
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FHKThreatStateChanged,AActor*,Suspect,EHKThreatState,NewState,FVector,LastKnownLocation);
+
 USTRUCT(BlueprintType)
 struct FHKThreatRecord
 {
@@ -83,7 +85,7 @@ private:
     UPROPERTY() TObjectPtr<UHKHearingComponent> Hearing;
     UPROPERTY() TArray<FHKThreatRecord> Records;
     FTimerHandle DecayTimer;
-    void HandleHeardNoise(const FHKNoiseStimulus& Stimulus,float PerceivedStrength);
+    UFUNCTION() void HandleHeardNoise(const FHKNoiseStimulus& Stimulus,float PerceivedStrength);
     void DecayAndPrune();
     void UpdateRecordState(FHKThreatRecord& Record);
     int32 FindRecord(AActor* Suspect) const;
