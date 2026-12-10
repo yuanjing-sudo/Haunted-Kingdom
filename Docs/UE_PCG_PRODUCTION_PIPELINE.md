@@ -58,3 +58,18 @@ Official references:
 ## Limitations
 
 This repository can provide the source script and C++ integration, but only the UE 5.9 Editor can execute the Python API and serialize native `.uasset` PCG graphs. No graph binary is claimed to exist until the script has run successfully in the editor. The landscape itself must also be authored/imported in UE; the existing procedural tile blockout is not a native Landscape actor.
+
+
+## Make PCG a world-building tool, not just foliage scatter
+
+The six biome graphs and spline graph are the first procedural layer. The intended authoring loop is:
+
+1. **Block out with splines.** Draw the castle perimeter, roads, bridges, fences, river edges and village lanes with the PCG Editor Mode spline tools. Keep the spline as the editable source of truth.
+2. **Generate modular infrastructure.** Feed spline data into `PCG_Spline_Dressing`. Use separate spline components/PCG components for different asset families so a wall path does not accidentally receive lantern-only pieces.
+3. **Build ecological layers.** Place bounded `AHKBiomeRegionActor` volumes over the real Landscape and assign the matching biome definition/graph. Overlap volumes intentionally only where a transition is desired; avoid stacking dense full-strength biomes.
+4. **Use paint and exclusion workflows.** Use PCG Paint to add/remove local point density, and manual selection/exclusion overrides for authored clearings, entrances, boss arenas, paths and cinematic sightlines. Preserve these edits as part of the level-authoring process.
+5. **Use shape grammar for repeated architecture.** For long walls and modular structures, define a module vocabulary (straight segment, corner, gate, tower, stair, end cap) and use spline segmentation/shape-grammar workflows to select and place modules. Do not try to make a single foliage graph build the entire castle.
+6. **Use recursive/subgraph patterns selectively.** Reusable subgraphs can place children such as roots, branches, rubble clusters and small prop groups around parent points. Cap recursion depth and parent point counts to avoid uncontrolled generation.
+7. **Profile before scaling up.** Start with a small test region, inspect point counts and instance counts, then increase bounds. Use hierarchical generation and World Partition cells; build HLODs and test unload/reload.
+
+UE 5.9 also supports manual PCG data editing/overrides and embedded subgraphs. These are particularly useful for preserving artist-authored corrections while keeping the procedural source editable. The optional PCG Biome Core sample plugin provides a more advanced biome-volume/cache and recursive child-asset workflow; treat it as an optional extension rather than a hard dependency for this project.
