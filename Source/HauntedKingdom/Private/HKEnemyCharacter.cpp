@@ -1,6 +1,7 @@
 #include "HKEnemyCharacter.h"
 #include "HKHearingComponent.h"
 #include "HKThreatMemoryComponent.h"
+#include "HKEnemySquadSubsystem.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -63,17 +64,7 @@ void AHKEnemyCharacter::HandleThreatStateChanged(AActor* Suspect, EHKThreatState
 }
 void AHKEnemyCharacter::BroadcastAlertToNearbyEnemies(AActor* Suspect)
 {
-    if (!GetWorld() || !IsValid(Suspect)) return;
-    TArray<FOverlapResult> Results;
-    FCollisionQueryParams Params(SCENE_QUERY_STAT(HKEnemyAlert), false, this);
-    const FCollisionShape Shape = FCollisionShape::MakeSphere(CallForHelpRadius);
-    if (!GetWorld()->OverlapMultiByChannel(Results, GetActorLocation(), FQuat::Identity, ECC_Pawn, Shape, Params)) return;
-    TSet<AHKEnemyCharacter*> Notified;
-    for (const FOverlapResult& Result : Results)
-    {
-        AHKEnemyCharacter* Other = Cast<AHKEnemyCharacter>(Result.GetActor());
-        if (!IsValid(Other) || Other == this || Notified.Contains(Other)) continue;
-        Notified.Add(Other);
-        if (Other->ThreatMemory) Other->ThreatMemory->AddVisualEvidence(Suspect, Suspect->GetActorLocation(), 0.32f);
-    }
+    if (!GetWorld()||!IsValid(Suspect)) return;
+    if (UHKEnemySquadSubsystem* Squad=GetWorld()->GetSubsystem<UHKEnemySquadSubsystem>())
+        Squad->ShareThreat(this,Suspect,Suspect->GetActorLocation(),0.58f,CallForHelpRadius);
 }

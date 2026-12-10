@@ -1,6 +1,7 @@
 #include "HKEnemyAIController.h"
 #include "HKEnemyCharacter.h"
 #include "HKThreatMemoryComponent.h"
+#include "HKEnemySquadSubsystem.h"
 #include "HKPlayerStealthComponent.h"
 #include "NavigationSystem.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -208,7 +209,14 @@ void AHKEnemyAIController::BeginPursuit(AActor* Target)
     if (bNewTarget || !bWasPursuing || GetMoveStatus()==EPathFollowingStatus::Idle)
     {
         if (FVector::DistSquared(Enemy->GetActorLocation(), Target->GetActorLocation()) > FMath::Square(PursuitStopDistance))
-            MoveToActor(Target, PursuitStopDistance, true, true, true, nullptr, true);
+        {
+            FVector TacticalPoint;
+            UHKEnemySquadSubsystem* Squad=GetWorld()?GetWorld()->GetSubsystem<UHKEnemySquadSubsystem>():nullptr;
+            if (bNewTarget && Squad && Squad->GetTacticalPosition(Enemy.Get(),Target,TacticalPoint,320.0f))
+                MoveToLocation(TacticalPoint,95.0f,true,true,true,false);
+            else
+                MoveToActor(Target,PursuitStopDistance,true,true,true,nullptr,true);
+        }
     }
 }
 void AHKEnemyAIController::LoseTarget()

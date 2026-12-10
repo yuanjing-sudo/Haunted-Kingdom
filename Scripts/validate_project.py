@@ -50,7 +50,7 @@ required_sources = [
     "Source/HauntedKingdom/Public/HKWorldSimulationSubsystem.h",
     "Source/HauntedKingdom/Private/HKWorldSimulationSubsystem.cpp",
     "Source/HauntedKingdom/Public/HKEncounterDirectorSubsystem.h",
-    "Source/HauntedKingdom/Private/HKEncounterDirectorSubsystem.cpp",\n    "Source/HauntedKingdom/Public/HKPlayerStealthComponent.h",\n    "Source/HauntedKingdom/Private/HKPlayerStealthComponent.cpp",\n    "Source/HauntedKingdom/Public/HKBreakableEnvironmentActor.h",\n    "Source/HauntedKingdom/Private/HKBreakableEnvironmentActor.cpp",\n    "Source/HauntedKingdom/Public/HKSequencePuzzleActor.h",\n    "Source/HauntedKingdom/Private/HKSequencePuzzleActor.cpp",
+    "Source/HauntedKingdom/Private/HKEncounterDirectorSubsystem.cpp",\n    "Source/HauntedKingdom/Public/HKPlayerStealthComponent.h",\n    "Source/HauntedKingdom/Private/HKPlayerStealthComponent.cpp",\n    "Source/HauntedKingdom/Public/HKBreakableEnvironmentActor.h",\n    "Source/HauntedKingdom/Private/HKBreakableEnvironmentActor.cpp",\n    "Source/HauntedKingdom/Public/HKSequencePuzzleActor.h",\n    "Source/HauntedKingdom/Private/HKSequencePuzzleActor.cpp",\n    "Source/HauntedKingdom/Public/HKEnemySquadSubsystem.h",\n    "Source/HauntedKingdom/Private/HKEnemySquadSubsystem.cpp",\n    "Source/HauntedKingdom/Public/HKWeatherPresentationComponent.h",\n    "Source/HauntedKingdom/Private/HKWeatherPresentationComponent.cpp",
 ]
 for relative in required_sources:
     if not (ROOT / relative).is_file():
