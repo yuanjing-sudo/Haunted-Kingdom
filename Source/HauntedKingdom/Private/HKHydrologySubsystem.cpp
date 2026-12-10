@@ -7,7 +7,7 @@ void UHKHydrologySubsystem::Initialize(FSubsystemCollectionBase& Collection)
     Super::Initialize(Collection);Accumulator=0.0f;Cursor=0;
     if(const UWorld* World=GetWorld()) WorldSeed=HashCombine(GetTypeHash(World->GetMapName()),18473);
 }
-void UHKHydrologySubsystem::Deinitialize(){Cells.Reset();CellKeys.Reset();Super::Deinitialize();}
+void UHKHydrologySubsystem::Deinitialize(){Cells.Reset();CellKeys.Reset();PendingRunoff.Reset();Super::Deinitialize();}
 TStatId UHKHydrologySubsystem::GetStatId() const{return RETURN_QUICK_DECLARE_CYCLE_STAT(UHKHydrologySubsystem,STATGROUP_Tickables);}
 bool UHKHydrologySubsystem::IsTickable() const{return !IsTemplate()&&GetWorld()&&GetWorld()->IsGameWorld();}
 void UHKHydrologySubsystem::Tick(float DeltaTime)
@@ -18,7 +18,14 @@ void UHKHydrologySubsystem::Tick(float DeltaTime)
     {
         Accumulator-=Step;float Intensity=0.0f;const float RainRate=GetWeatherRainRate(Intensity);
         const int32 Work=FMath::Min(FMath::Max(1,MaxCellsPerStep),CellKeys.Num());
+        PendingRunoff.Reset();
         for(int32 I=0;I<Work;++I){const int32 K=(Cursor+I)%CellKeys.Num();if(FHKHydrologyCell* C=Cells.Find(CellKeys[K]))SimulateCell(*C,Step,RainRate*Intensity);}
+        // Apply transfers only after this batch has been simulated. This avoids
+        // iteration-order bias where a cell could receive and re-export water
+        // during the same step merely because of its position in CellKeys.
+        for(const TPair<FIntPoint,float>& Transfer:PendingRunoff)
+            if(FHKHydrologyCell* Destination=Cells.Find(Transfer.Key))
+                Destination->SurfaceWater=FMath::Clamp(Destination->SurfaceWater+Transfer.Value,0.0f,1.5f);
         Cursor=CellKeys.IsEmpty()?0:(Cursor+Work)%CellKeys.Num();++Steps;
     }
     if(Steps==3&&Accumulator>Step*3.0f)Accumulator=Step*3.0f;
@@ -43,9 +50,16 @@ FHKHydrologyCell& UHKHydrologySubsystem::FindOrCreateCell(const FVector& P)
 }
 FHKHydrologySample UHKHydrologySubsystem::SampleAt(const FVector& P)
 {
-    const FHKHydrologyCell& C=FindOrCreateCell(P);FHKHydrologySample S;
-    S.SoilMoisture=C.SoilMoisture;S.SurfaceWater=C.SurfaceWater;S.Compaction=C.Compaction;S.ElevationCm=C.ElevationCm;
-    S.FlowDirection=FVector(C.FlowDirection.X,C.FlowDirection.Y,0);S.FloodRisk=FMath::Clamp(C.SurfaceWater*1.8f+C.SoilMoisture*0.18f,0.0f,1.0f);S.bHasData=true;return S;
+    FindOrCreateCell(P);
+    return SampleExistingAt(P);
+}
+FHKHydrologySample UHKHydrologySubsystem::SampleExistingAt(const FVector& P) const
+{
+    FHKHydrologySample S;
+    const FHKHydrologyCell* C=Cells.Find(ToGrid(P));
+    if(!C)return S;
+    S.SoilMoisture=C->SoilMoisture;S.SurfaceWater=C->SurfaceWater;S.Compaction=C->Compaction;S.ElevationCm=C->ElevationCm;
+    S.FlowDirection=FVector(C->FlowDirection.X,C->FlowDirection.Y,0);S.FloodRisk=FMath::Clamp(C->SurfaceWater*1.8f+C->SoilMoisture*0.18f,0.0f,1.0f);S.bHasData=true;return S;
 }
 void UHKHydrologySubsystem::ApplyRainfall(const FVector& P,float Radius,float Amount)
 {
@@ -54,7 +68,9 @@ void UHKHydrologySubsystem::ApplyRainfall(const FVector& P,float Radius,float Am
     const float S=FMath::Max(200.0f,CellSizeCm);const int32 N=FMath::Clamp(FMath::CeilToInt(R/S),1,12);
     for(int32 Y=-N;Y<=N;++Y)for(int32 X=-N;X<=N;++X)
     {
-        const FVector Q=P+FVector(X*S,Y*S,0);const float D=FVector::Dist2D(Q,P);if(D>R)continue;
+        const FIntPoint Center=ToGrid(P);
+        const FVector Q((Center.X+X+0.5f)*S,(Center.Y+Y+0.5f)*S,P.Z);
+        const float D=FVector::Dist2D(Q,P);if(D>R)continue;
         FHKHydrologyCell& C=FindOrCreateCell(Q);C.SurfaceWater=FMath::Clamp(C.SurfaceWater+A*(1.0f-D/FMath::Max(1.0f,R)),0.0f,1.5f);
     }
 }
@@ -70,7 +86,9 @@ float UHKHydrologySubsystem::DrainSurfaceWater(const FVector& P,float Radius,flo
     const float S=FMath::Max(200.0f,CellSizeCm);const int32 N=FMath::Clamp(FMath::CeilToInt(R/S),1,12);float Removed=0.0f;
     for(int32 Y=-N;Y<=N&&Removed<Budget;++Y)for(int32 X=-N;X<=N&&Removed<Budget;++X)
     {
-        const FVector Q=P+FVector(X*S,Y*S,0);if(FVector::Dist2D(Q,P)>R)continue;
+        const FIntPoint Center=ToGrid(P);
+        const FVector Q((Center.X+X+0.5f)*S,(Center.Y+Y+0.5f)*S,P.Z);
+        if(FVector::Dist2D(Q,P)>R)continue;
         FHKHydrologyCell& C=FindOrCreateCell(Q);
         const float Take=FMath::Min(C.SurfaceWater,Budget-Removed);C.SurfaceWater-=Take;Removed+=Take;
     }
@@ -82,7 +100,9 @@ void UHKHydrologySubsystem::ApplyCompaction(const FVector& P,float Radius,float 
     const int32 N=FMath::Clamp(FMath::CeilToInt(R/S),0,12);
     for(int32 Y=-N;Y<=N;++Y)for(int32 X=-N;X<=N;++X)
     {
-        const FVector Q=P+FVector(X*S,Y*S,0);const float D=FVector::Dist2D(Q,P);if(D>R)continue;
+        const FIntPoint Center=ToGrid(P);
+        const FVector Q((Center.X+X+0.5f)*S,(Center.Y+Y+0.5f)*S,P.Z);
+        const float D=FVector::Dist2D(Q,P);if(D>R)continue;
         FHKHydrologyCell& C=FindOrCreateCell(Q);const float F=R>0?1.0f-D/R:1.0f;
         C.Compaction=FMath::Clamp(C.Compaction+V*F*0.35f,0.0f,1.0f);C.SoilMoisture=FMath::Clamp(C.SoilMoisture-V*F*0.08f,0.0f,1.0f);
     }
@@ -111,7 +131,7 @@ void UHKHydrologySubsystem::SimulateCell(FHKHydrologyCell& C,float Dt,float Rain
     {
         const float Difference=FMath::Max(0.0f,C.ElevationCm+C.SurfaceWater*120.0f-LowestHead);
         const float Transfer=FMath::Min(C.SurfaceWater*0.2f,Difference*0.000035f*Dt);
-        C.SurfaceWater-=Transfer;Lowest->SurfaceWater=FMath::Clamp(Lowest->SurfaceWater+Transfer,0.0f,1.5f);
+        C.SurfaceWater-=Transfer;PendingRunoff.FindOrAdd(Lowest->Grid)+=Transfer;
         C.FlowDirection=Flow;C.Sediment=FMath::Clamp(C.Sediment+Transfer*0.012f,0.0f,1.0f);
     }
     else C.FlowDirection=FMath::Lerp(C.FlowDirection,FVector2D::ZeroVector,FMath::Clamp(Dt*0.08f,0.0f,1.0f));

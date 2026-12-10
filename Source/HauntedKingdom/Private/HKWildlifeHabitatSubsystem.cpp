@@ -36,7 +36,7 @@ FHKWildlifeHabitatSample UHKWildlifeHabitatSubsystem::EvaluateHabitat(const FVec
     float Moisture=0.5f,Canopy=DefaultCanopy,VegetationHealth=1.0f,Corruption=0.0f,Danger=0.0f;
     float Temperature=10.0f,NightFactor=0.0f,RainIntensity=0.0f;
     if(const UHKHydrologySubsystem* Hydrology=GetWorld()?GetWorld()->GetSubsystem<UHKHydrologySubsystem>():nullptr)
-        Moisture=const_cast<UHKHydrologySubsystem*>(Hydrology)->SampleAt(Position).SoilMoisture;
+        Moisture=Hydrology->SampleExistingAt(Position).SoilMoisture;
     if(const UHKForestEcologySubsystem* Ecology=GetWorld()?GetWorld()->GetSubsystem<UHKForestEcologySubsystem>():nullptr)
     {
         const FHKForestSiteSample Forest=const_cast<UHKForestEcologySubsystem*>(Ecology)->EvaluateSite(Position);

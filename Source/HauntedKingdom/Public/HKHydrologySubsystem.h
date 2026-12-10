@@ -32,6 +32,7 @@ public:
     virtual TStatId GetStatId() const override;
     virtual bool IsTickable() const override;
     UFUNCTION(BlueprintCallable,Category="Haunted Kingdom|Hydrology") FHKHydrologySample SampleAt(const FVector& WorldPosition);
+    UFUNCTION(BlueprintPure,Category="Haunted Kingdom|Hydrology") FHKHydrologySample SampleExistingAt(const FVector& WorldPosition) const;
     UFUNCTION(BlueprintCallable,Category="Haunted Kingdom|Hydrology") void ApplyRainfall(const FVector& WorldPosition,float RadiusCm,float Amount);
     UFUNCTION(BlueprintCallable,Category="Haunted Kingdom|Hydrology") void AddRunoff(const FVector& WorldPosition,const FVector& FlowDirection,float Amount);
     UFUNCTION(BlueprintCallable,Category="Haunted Kingdom|Hydrology") float DrainSurfaceWater(const FVector& WorldPosition,float RadiusCm,float MaximumAmount);
@@ -49,6 +50,7 @@ protected:
 private:
     TMap<FIntPoint,FHKHydrologyCell> Cells;
     TArray<FIntPoint> CellKeys;
+    TMap<FIntPoint,float> PendingRunoff;
     float Accumulator=0.0f;
     int32 Cursor=0,WorldSeed=18473;
     FIntPoint ToGrid(const FVector& Position) const;

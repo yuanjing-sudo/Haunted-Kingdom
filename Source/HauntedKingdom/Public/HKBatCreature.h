@@ -45,12 +45,20 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bat|Flight", meta=(ClampMin="1")) float CruiseSpeed = 620.0f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bat|Flight", meta=(ClampMin="1")) float Acceleration = 1100.0f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bat|Flight", meta=(ClampMin="0")) float TurnRate = 4.5f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bat|Flight", meta=(ClampMin="0",ClampMax="45")) float MaximumBankAngle = 24.0f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bat|Flight", meta=(ClampMin="0",ClampMax="100")) float FlightBobAmplitudeCm = 13.0f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bat|Flight", meta=(ClampMin="0.1",ClampMax="8")) float FlightBobFrequencyHz = 1.7f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bat|Flight", meta=(ClampMin="0",ClampMax="0.5")) float IndividualSpeedVariation = 0.16f;
 private:
     EHKBatState State = EHKBatState::Perched;
     TWeakObjectPtr<USceneComponent> RoostSupport;
     FVector Destination = FVector::ZeroVector;
     FVector Velocity = FVector::ZeroVector;
     float StateTime = 0.0f;
+    float IndividualSpeedScale = 1.0f;
+    float FlightPhaseOffset = 0.0f;
+    float PreviousBobOffset = 0.0f;
+    FRandomStream AnimationRandom;
     FTimerHandle GroomTimer;
     void SetState(EHKBatState NewState);
     void Play(UAnimationAsset* Asset, bool bLoop);

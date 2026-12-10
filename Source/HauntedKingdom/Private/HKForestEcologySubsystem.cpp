@@ -108,7 +108,7 @@ void UHKForestEcologySubsystem::InitializeCell(FHKForestCellState& Cell,const FV
     float EffectiveColdStress = Region ? Region->ColdStress : 0.0f;
     if (UHKHydrologySubsystem* Hydrology = GetWorld() ? GetWorld()->GetSubsystem<UHKHydrologySubsystem>() : nullptr)
     {
-        const FHKHydrologySample Water = Hydrology->SampleAt(Position);
+        const FHKHydrologySample Water = Hydrology->SampleExistingAt(Position);
         if (Water.bHasData) EffectiveMoisture = FMath::Lerp(EffectiveMoisture, Water.SoilMoisture, 0.42f);
     }
     if (const UHKWorldSimulationSubsystem* WorldSimulation = GetWorld() ? GetWorld()->GetSubsystem<UHKWorldSimulationSubsystem>() : nullptr)
@@ -160,7 +160,7 @@ FHKForestSiteSample UHKForestEcologySubsystem::BuildSample(const FVector& Positi
     Result.CanopyCover=Cell.Canopy;Result.Health=Cell.Health;
     if (UHKHydrologySubsystem* Hydrology = GetWorld() ? GetWorld()->GetSubsystem<UHKHydrologySubsystem>() : nullptr)
     {
-        const FHKHydrologySample Water = Hydrology->SampleAt(Position);
+        const FHKHydrologySample Water = Hydrology->SampleExistingAt(Position);
         if (Water.bHasData)
         {
             EffectiveMoisture = FMath::Lerp(EffectiveMoisture, Water.SoilMoisture, 0.42f);
@@ -183,7 +183,7 @@ FHKForestSiteSample UHKForestEcologySubsystem::BuildSample(const FVector& Positi
     Result.WindStability=BestProfile->EvaluateWindStability(WindSpeed,BestProfile->MatureHeightCm*FMath::Max(0.2f,Cell.Biomass));
     float FloodPenalty = 1.0f;
     if (UHKHydrologySubsystem* Hydrology = GetWorld() ? GetWorld()->GetSubsystem<UHKHydrologySubsystem>() : nullptr)
-        FloodPenalty = 1.0f - Hydrology->SampleAt(Position).FloodRisk * 0.28f;
+        FloodPenalty = 1.0f - Hydrology->SampleExistingAt(Position).FloodRisk * 0.28f;
     Result.Suitability=BestScore*FMath::Lerp(0.55f,1.0f,Result.WindStability)*
         FMath::Lerp(1.0f,0.68f,Corruption)*FMath::Lerp(0.65f,1.0f,Cell.Health)*FloodPenalty;
     Result.VegetationScale=FMath::Lerp(BestProfile->ScaleRange.X,BestProfile->ScaleRange.Y,FMath::Clamp(Cell.Biomass,0.0f,1.0f));
@@ -245,7 +245,7 @@ void UHKForestEcologySubsystem::SimulateCell(FHKForestCellState& Cell,float Step
     if (UHKHydrologySubsystem* Hydrology = GetWorld() ? GetWorld()->GetSubsystem<UHKHydrologySubsystem>() : nullptr)
     {
         const FVector CellPosition((Cell.Grid.X + 0.5f) * CellSizeCm, (Cell.Grid.Y + 0.5f) * CellSizeCm, 0.0f);
-        const FHKHydrologySample Water = Hydrology->SampleAt(CellPosition);
+        const FHKHydrologySample Water = Hydrology->SampleExistingAt(CellPosition);
         if (Water.bHasData) Cell.Moisture = FMath::Lerp(Cell.Moisture, Water.SoilMoisture, 0.35f);
     }
     Cell.Nutrients=FMath::Clamp(Cell.Nutrients+Days*(0.000015f-Cell.Biomass*0.000022f),0.02f,1.0f);

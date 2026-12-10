@@ -28,6 +28,9 @@ void AHKBatCreature::BeginPlay()
 {
     Super::BeginPlay();
     FlightCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    AnimationRandom.Initialize(static_cast<int32>(GetUniqueID()) ^ 0xBA71);
+    IndividualSpeedScale = 1.0f + AnimationRandom.FRandRange(-IndividualSpeedVariation,IndividualSpeedVariation);
+    FlightPhaseOffset = AnimationRandom.FRandRange(0.0f,2.0f*PI);
     SetState(EHKBatState::Perched);
     Play(PerchIdle, true);
     ScheduleGroom();
@@ -43,6 +46,10 @@ void AHKBatCreature::SetState(EHKBatState NewState)
 {
     State = NewState;
     StateTime = 0.0f;
+    const bool bNeedsFlightTick = NewState == EHKBatState::TakingOff ||
+        NewState == EHKBatState::Flying || NewState == EHKBatState::Landing;
+    SetActorTickEnabled(bNeedsFlightTick);
+    if (!bNeedsFlightTick) PreviousBobOffset = 0.0f;
 }
 void AHKBatCreature::Play(UAnimationAsset* Asset, bool bLoop)
 {
@@ -93,6 +100,7 @@ void AHKBatCreature::TakeOffTo(FVector Target)
     RoostSupport.Reset();
     Destination = Target;
     Velocity = GetActorForwardVector() * 100.0f + FVector::UpVector * 80.0f;
+    PreviousBobOffset = 0.0f;
     FlightCollision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     SetState(EHKBatState::TakingOff);
     Play(TakeOff ? TakeOff.Get() : FlyLoop.Get(), true);
@@ -111,15 +119,25 @@ void AHKBatCreature::UpdateFlight(float DeltaSeconds)
         ScheduleGroom();
         return;
     }
-    const FVector DesiredVelocity = ToTarget.GetSafeNormal() * CruiseSpeed;
+    const FVector DesiredVelocity = ToTarget.GetSafeNormal() * (CruiseSpeed * IndividualSpeedScale);
     Velocity = FMath::VInterpTo(Velocity, DesiredVelocity, DeltaSeconds,
         Acceleration / FMath::Max(1.0f, CruiseSpeed));
     FHitResult Hit;
-    AddActorWorldOffset(Velocity * DeltaSeconds, true, &Hit);
+    const float BobOffset = FMath::Sin((StateTime + FlightPhaseOffset) * 2.0f * PI * FlightBobFrequencyHz) * FlightBobAmplitudeCm;
+    const float BobDelta = BobOffset - PreviousBobOffset;
+    PreviousBobOffset = BobOffset;
+    AddActorWorldOffset(Velocity * DeltaSeconds + FVector(0,0,BobDelta), true, &Hit);
     if (Hit.IsValidBlockingHit())
         Velocity = FVector::VectorPlaneProject(Velocity, Hit.ImpactNormal) * 0.55f;
     if (!Velocity.IsNearlyZero())
-        SetActorRotation(FMath::RInterpTo(GetActorRotation(), Velocity.ToOrientationRotator(), DeltaSeconds, TurnRate));
+    {
+        const FRotator DesiredRotation = Velocity.ToOrientationRotator();
+        const float HeadingError = FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw,DesiredRotation.Yaw);
+        const float Bank = FMath::Clamp(-HeadingError * 0.32f,-MaximumBankAngle,MaximumBankAngle);
+        FRotator BankedRotation = DesiredRotation;
+        BankedRotation.Roll = Bank;
+        SetActorRotation(FMath::RInterpTo(GetActorRotation(),BankedRotation,DeltaSeconds,TurnRate));
+    }
     if (Distance < 95.0f && State != EHKBatState::Landing)
     {
         SetState(EHKBatState::Landing);
@@ -135,7 +153,7 @@ void AHKBatCreature::ScheduleGroom()
 {
     if (!GetWorld() || !Groom || (State != EHKBatState::Hanging && State != EHKBatState::Perched)) return;
     GetWorldTimerManager().SetTimer(GroomTimer, this, &AHKBatCreature::GroomOnce,
-        FMath::FRandRange(5.0f, 13.0f), false);
+        AnimationRandom.FRandRange(5.0f, 13.0f), false);
 }
 void AHKBatCreature::GroomOnce()
 {

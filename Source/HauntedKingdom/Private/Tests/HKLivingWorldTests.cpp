@@ -18,3 +18,22 @@ bool FHKWildlifeHabitatScoreBounds::RunTest(const FString& Parameters)
     return true;
 }
 #endif
+
+#if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHKWildlifeHabitatInputRobustness,
+    "HauntedKingdom.Wildlife.HabitatInputRobustness",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+
+bool FHKWildlifeHabitatInputRobustness::RunTest(const FString& Parameters)
+{
+    UHKWildlifeHabitatProfile* Profile=NewObject<UHKWildlifeHabitatProfile>();
+    if(!Profile)return false;
+    const float Day=Profile->Evaluate(0.58f,0.62f,12.0f,0.0f,0.0f,0.0f,1.0f,0.0f,0.1f);
+    const float Night=Profile->Evaluate(0.58f,0.62f,12.0f,0.0f,0.0f,0.0f,1.0f,1.0f,0.1f);
+    const float Extreme=Profile->Evaluate(-1000.0f,1000.0f,10000.0f,-20.0f,80.0f,40.0f,-3.0f,4.0f,100.0f);
+    TestTrue(TEXT("Nocturnal species score improves at night"),Night>Day);
+    TestTrue(TEXT("Extreme environment input remains finite"),FMath::IsFinite(Extreme));
+    TestTrue(TEXT("Extreme environment input remains normalized"),Extreme>=0.0f&&Extreme<=1.0f);
+    return true;
+}
+#endif

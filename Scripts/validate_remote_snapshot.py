@@ -145,8 +145,22 @@ try:
     for token in ("HK_WindDirection","HK_WindStrength","HK_WindGust","HK_WindTurbulence","HK_WindTime"):
         if token not in wind_response: errors.append(f"Wind response parameter missing: {token}")
     hydrology = fetch(RAW + "Source/HauntedKingdom/Private/HKHydrologySubsystem.cpp").decode("utf-8")
-    for token in ("SampleAt","ApplyCompaction","DrainSurfaceWater","SimulateCell","GetWeatherRainRate"):
-        if token not in hydrology: errors.append(f"Hydrology subsystem missing {token}.")
+    hydrology_header = fetch(RAW + "Source/HauntedKingdom/Public/HKHydrologySubsystem.h").decode("utf-8")
+    for token in ("SampleAt","SampleExistingAt","ApplyCompaction","DrainSurfaceWater","SimulateCell","GetWeatherRainRate","PendingRunoff"):
+        if token not in hydrology + hydrology_header: errors.append(f"Hydrology subsystem missing {token}.")
+    ecology_source = fetch(RAW + "Source/HauntedKingdom/Private/HKForestEcologySubsystem.cpp").decode("utf-8")
+    habitat_source = fetch(RAW + "Source/HauntedKingdom/Private/HKWildlifeHabitatSubsystem.cpp").decode("utf-8")
+    if "SampleAt(" in ecology_source or "SampleAt(" in habitat_source:
+        errors.append("Passive ecology queries are creating hydrology cells instead of using non-allocating samples.")
+    bat_header = fetch(RAW + "Source/HauntedKingdom/Public/HKBatCreature.h").decode("utf-8")
+    bat_source = fetch(RAW + "Source/HauntedKingdom/Private/HKBatCreature.cpp").decode("utf-8")
+    for token in ("MaximumBankAngle","FlightBobAmplitudeCm","IndividualSpeedVariation"):
+        if token not in bat_header: errors.append(f"Bat flight tuning property missing: {token}.")
+    for token in ("FindDeltaAngleDegrees","SetActorTickEnabled","AnimationRandom.FRandRange"):
+        if token not in bat_source: errors.append(f"Bat flight/animation behavior missing: {token}.")
+    living_tests = fetch(RAW + "Source/HauntedKingdom/Private/Tests/HKLivingWorldTests.cpp").decode("utf-8")
+    for token in ("HabitatInputRobustness","Nocturnal species score improves at night","Extreme environment input remains finite"):
+        if token not in living_tests: errors.append(f"Living-world automation test missing: {token}.")
     habitat = fetch(RAW + "Source/HauntedKingdom/Private/HKWildlifeHabitatSubsystem.cpp").decode("utf-8")
     for token in ("EvaluateHabitat","UHKHydrologySubsystem","UHKForestEcologySubsystem","AddBiomePressure"):
         if token not in habitat: errors.append(f"Wildlife habitat integration missing {token}.")

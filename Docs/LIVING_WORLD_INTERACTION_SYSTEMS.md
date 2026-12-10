@@ -63,3 +63,10 @@ AHKBiomeRegionActor registers its UHKBiomeDefinition::BiomeId with UHKWorldSimul
 9. Profile tick cost with the configured maximum active-cell counts and test large worlds before increasing budgets.
 
 Remote repository validation checks source layout and integration tokens only. It does not replace UnrealHeaderTool, C++ compilation, automation execution, PIE, collision testing or packaging.
+
+
+## Recent simulation refinements
+
+Hydrology exposes both `SampleAt` and `SampleExistingAt`. Use the former only when an interaction intentionally materializes a new cell; passive wildlife and forest evaluation must use the latter so a habitat query cannot create terrain-trace work or grow the hydrology grid as a side effect. Surface-water transfers are accumulated per batch and applied after the batch, avoiding same-step order bias. Rainfall, drainage and compaction sample actual grid-cell centres rather than offsetting from an arbitrary query point.
+
+Bat flight uses per-creature deterministic variation, a subtle vertical flight bob and turn banking. Actor ticking is disabled while hanging or perched and enabled only for active flight states. Authored skeletal clips remain the source of wing, landing, grooming and hanging animation; assign those clips on the bat Blueprint. The procedural motion is a secondary layer, not a replacement for a correctly rigged animated skeletal mesh.
