@@ -19,7 +19,7 @@ else:
         if project.get("EngineAssociation") != "5.9":
             errors.append("EngineAssociation must be 5.9.")
         plugins = {item.get("Name") for item in project.get("Plugins", [])}
-        for required in {"PCG", "Niagara", "GeometryCollectionPlugin"}:
+        for required in {"PCG", "Niagara", "GeometryCollectionPlugin", "GeometryScripting"}:
             if required not in plugins:
                 errors.append(f"Required plugin entry missing: {required}")
     except (OSError, json.JSONDecodeError) as exc:
