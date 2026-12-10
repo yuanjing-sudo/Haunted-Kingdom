@@ -43,6 +43,14 @@ required_sources = [
     "Source/HauntedKingdom/Private/HKBatCreature.cpp",
     "Source/HauntedKingdom/Public/HKPCGExclusionVolume.h",
     "Source/HauntedKingdom/Private/HKPCGExclusionVolume.cpp",
+    "Source/HauntedKingdom/Public/HKEnemyCharacter.h",
+    "Source/HauntedKingdom/Private/HKEnemyCharacter.cpp",
+    "Source/HauntedKingdom/Public/HKEnemyAIController.h",
+    "Source/HauntedKingdom/Private/HKEnemyAIController.cpp",
+    "Source/HauntedKingdom/Public/HKWorldSimulationSubsystem.h",
+    "Source/HauntedKingdom/Private/HKWorldSimulationSubsystem.cpp",
+    "Source/HauntedKingdom/Public/HKEncounterDirectorSubsystem.h",
+    "Source/HauntedKingdom/Private/HKEncounterDirectorSubsystem.cpp",
 ]
 for relative in required_sources:
     if not (ROOT / relative).is_file():
@@ -56,6 +64,11 @@ for header in (ROOT / "Source/HauntedKingdom/Public").glob("*.h"):
         errors.append(f"{header.relative_to(ROOT)} has no generated.h include.")
     elif not includes or includes[-1] != generated.group(0):
         errors.append(f"{header.relative_to(ROOT)} must include its generated.h last.")
+
+build_modules = build_text if build_file.is_file() else ""
+for module in ('"AIModule"', '"NavigationSystem"', '"GameplayTasks"'):
+    if module not in build_modules:
+        errors.append(f"AI/navigation module dependency missing: {module}")
 
 for source_path in (ROOT / "Source/HauntedKingdom/Private").glob("*.cpp"):
     source = source_path.read_text(encoding="utf-8")
