@@ -2,6 +2,10 @@
 #include "Components/BoxComponent.h"
 #include "PCGComponent.h"
 #include "PCGGraph.h"
+#include "PCGNode.h"
+#include "PCGSettings.h"
+#include "UObject/UnrealType.h"
+#include "UObject/UObjectGlobals.h"
 #include "HKBiomeDefinition.h"
 
 AHKBiomeRegionActor::AHKBiomeRegionActor()
@@ -43,18 +47,52 @@ void AHKBiomeRegionActor::BeginPlay()
 
 void AHKBiomeRegionActor::ApplyBiomeConfiguration()
 {
-    if (PCGComponent && BiomeDefinition && BiomeDefinition->GenerationGraph)
+    if (!PCGComponent || !BiomeDefinition || !BiomeDefinition->GenerationGraph)
     {
-        PCGComponent->SetGraph(BiomeDefinition->GenerationGraph);
-
-        // Give every biome type a reproducible random stream, while allowing
-        // designers to create deterministic variants with SeedOffset.
-        // The PCG component seed is consumed by seeded PCG nodes such as
-        // Surface Sampler, Select Points, Transform Points and Mesh Spawner.
-        const uint32 BiomeHash = GetTypeHash(BiomeDefinition->BiomeId);
-        PCGComponent->Seed = static_cast<int32>(73129u + BiomeHash +
-            static_cast<uint32>(BiomeDefinition->SeedOffset));
+        return;
     }
+
+    // Never edit the shared Data Asset graph: two regions can use the same
+    // biome definition but have different density multipliers and seeds.
+    RuntimeGraph = DuplicateObject<UPCGGraph>(
+        BiomeDefinition->GenerationGraph, this,
+        MakeUniqueObjectName(this, UPCGGraph::StaticClass(), TEXT("RuntimeBiomeGraph")));
+
+    if (!RuntimeGraph)
+    {
+        UE_LOG(LogTemp, Error, TEXT("HK Biome: failed to create a per-region PCG graph instance for %s."),
+            *GetName());
+        PCGComponent->SetGraph(BiomeDefinition->GenerationGraph);
+        return;
+    }
+
+    const float SafeDensityMultiplier = FMath::Clamp(BiomeDefinition->DensityMultiplier, 0.0f, 4.0f);
+    RuntimeGraph->ForEachNode([SafeDensityMultiplier](UPCGNode* Node)
+    {
+        if (!Node) return true;
+        UPCGSettings* Settings = Node->GetSettings();
+        if (!Settings) return true;
+
+        // Surface Sampler exposes PointsPerSquaredMeter. Reflection keeps this
+        // bridge independent of a hard dependency on a specific PCG element
+        // header while still changing the real native node setting.
+        if (FFloatProperty* DensityProperty =
+            FindFProperty<FFloatProperty>(Settings->GetClass(), TEXT("PointsPerSquaredMeter")))
+        {
+            const float BaseDensity = DensityProperty->GetPropertyValue_InContainer(Settings);
+            DensityProperty->SetPropertyValue_InContainer(
+                Settings, FMath::Max(0.0f, BaseDensity * SafeDensityMultiplier));
+        }
+        return true;
+    });
+
+    PCGComponent->SetGraph(RuntimeGraph);
+
+    // Give every biome type a reproducible random stream, while allowing
+    // designers to create deterministic variants with SeedOffset.
+    const uint32 BiomeHash = GetTypeHash(BiomeDefinition->BiomeId);
+    PCGComponent->Seed = static_cast<int32>(73129u + BiomeHash +
+        static_cast<uint32>(BiomeDefinition->SeedOffset));
 }
 
 void AHKBiomeRegionActor::GenerateBiome()
