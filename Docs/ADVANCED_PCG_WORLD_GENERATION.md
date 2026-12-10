@@ -76,3 +76,8 @@ The existing `build_haunted_kingdom_pcg.py` remains available as the original si
 `DensityMultiplier` is applied to every cloned PCG node exposing the native `PointsPerSquaredMeter` float property. The actor duplicates the shared graph per region, multiplies each Surface Sampler's authored base density, and assigns the clone to that region's PCG component. It never modifies the source Data Asset graph, so two regions can safely use different density multipliers. If the engine changes the property name or a custom sampler does not expose it, that node is left unchanged; inspect the UE 5.9 Output Log and PCG debugger when validating custom graphs.
 
 The multiplier changes point density, not mesh dimensions or collision spacing. Use each layer's authored point extents, transform ranges and exclusion volumes to control those properties.
+
+
+## Read-only PCG graph audit
+
+After authoring the graph library, run `Scripts/ue_editor/audit_pcg_graphs.py` inside the UE 5.9 Editor. It enumerates the generated `UPCGGraph` assets, checks graph input/output availability, counts sampler/spawner/difference/layer-filter/subgraph nodes where the Python API exposes them, and resolves weighted or legacy static-mesh references where possible. It writes `Saved/HauntedKingdom/PCGGraphAudit.csv` and reports missing graph families or empty spawners. The audit is read-only and never triggers generation or edits assets. Some PCG node properties are not exposed consistently to Python; those cases are warnings requiring manual inspection in the PCG debugger, not false claims of success.

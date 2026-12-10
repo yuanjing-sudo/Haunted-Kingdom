@@ -32,7 +32,7 @@ required = {
     "Scripts/asset_register_template.csv",
     "Source/HauntedKingdom/Public/HKPCGExclusionVolume.h",
     "Source/HauntedKingdom/Private/HKPCGExclusionVolume.cpp",
-    "Scripts/ue_editor/build_haunted_kingdom_pcg_advanced.py",
+    "Scripts/ue_editor/build_haunted_kingdom_pcg_advanced.py", "Scripts/ue_editor/audit_pcg_graphs.py",
     "Docs/ADVANCED_PCG_WORLD_GENERATION.md",
     "Source/HauntedKingdom/Public/HKForestSpeciesProfile.h",
     "Source/HauntedKingdom/Private/HKForestSpeciesProfile.cpp",
@@ -131,6 +131,7 @@ except Exception as exc:
 
 validate_editor_script("Scripts/ue_editor/build_vertical_slice_map.py", (
     "L_HauntedKingdom_VerticalSlice","HKSequencePuzzleSwitch","HKCheckpointActor","HKCastleDrainageOutlet","HKWildlifeHabitatRegion","HKBatRoostActor","HKBatColonyDirector","bind_imported_bat_appearance","ensure_bat_habitat_profile","DataAssetFactory","HKPatrolPoint","NavMeshBoundsVolume"))
+validate_editor_script("Scripts/ue_editor/audit_pcg_graphs.py", ("PCGGraphAudit.csv", "inspect_mesh_references", "EXPECTED_GRAPH_COUNT", "PCGGraph"))
 validate_editor_script("Scripts/ue_editor/audit_environment_assets.py", (
     "EditorAssetLibrary","nanite_settings","body_setup","environment_asset_audit.csv"))
 
