@@ -15,14 +15,18 @@ jobs:
         with:
           python-version: "3.12"
       - name: Fetch downloader at triggering commit
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
         run: |
           python - <<'PY'
-          import urllib.request
-          url = "https://raw.githubusercontent.com/\${{ github.repository }}/\${{ github.sha }}/Scripts/download_bat_assets.py"
+          import os, urllib.request
+          url = "https://raw.githubusercontent.com/{}/{}/Scripts/download_bat_assets.py".format(
+              os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"])
           urllib.request.urlretrieve(url, "download_bat_assets.py")
           PY
       - name: Download and publish bat model binaries
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: \${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: python download_bat_assets.py --publish
