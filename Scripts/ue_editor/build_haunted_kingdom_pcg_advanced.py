@@ -416,6 +416,7 @@ def create_graph(name, category, description):
     safe_set(graph, "category", category)
     safe_set(graph, "description", description)
     safe_set(graph, "use_hierarchical_generation", True)
+    safe_set(graph, "landscape_uses_metadata", True)
     return graph, True
 
 def build_biome_graph(name, tokens, index):
