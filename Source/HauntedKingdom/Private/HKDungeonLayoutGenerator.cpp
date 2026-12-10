@@ -122,7 +122,13 @@ void AHKDungeonLayoutGenerator::GenerateLayout()
     for (const FHKDungeonRoomNode& Room:Rooms)
     {
         AddVolume(FName(*FString::Printf(TEXT("Room_%s"),*Room.RoomId.ToString())),Room.Transform,Room.HalfExtent,
-            Room.bIsCriticalPath?TEXT("HK.Dungeon.CriticalPath"):TEXT("HK.Dungeon.Room"));
+            Room.RoomType.IsNone()?FName(TEXT("HK.Dungeon.Room")):Room.RoomType);
+        if (GeneratedVolumes.Num() > 0)
+        {
+            if (Room.bIsCriticalPath) GeneratedVolumes.Last()->ComponentTags.Add(TEXT("HK.Dungeon.CriticalPath"));
+            if (Room.bIsOptionalSecret) GeneratedVolumes.Last()->ComponentTags.Add(TEXT("HK.Dungeon.OptionalSecret"));
+            GeneratedVolumes.Last()->ComponentTags.Add(Room.RoomId);
+        }
         AddAnchor(FName(*FString::Printf(TEXT("Room_%s_Center"),*Room.RoomId.ToString())),Room.Transform);
         AddAnchor(FName(*FString::Printf(TEXT("Room_%s_Encounter"),*Room.RoomId.ToString())),
             Room.Transform*FTransform(FVector(0,0,80)));
