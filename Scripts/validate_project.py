@@ -39,6 +39,8 @@ required_sources = [
     "Source/HauntedKingdom/Private/HKInteractiveTree.cpp",
     "Source/HauntedKingdom/Public/HKDungeonLayoutGenerator.h",
     "Source/HauntedKingdom/Private/HKDungeonLayoutGenerator.cpp",
+    "Source/HauntedKingdom/Public/HKBatCreature.h",
+    "Source/HauntedKingdom/Private/HKBatCreature.cpp",
 ]
 for relative in required_sources:
     if not (ROOT / relative).is_file():
