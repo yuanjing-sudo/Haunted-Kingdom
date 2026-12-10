@@ -181,3 +181,8 @@ The bat asset acquisition workflow has successfully downloaded and committed fou
 ## Advanced native PCG graph library
 
 For a substantially deeper native PCG pass, run [the advanced UE 5.9 PCG authoring script](Scripts/ue_editor/build_haunted_kingdom_pcg_advanced.py) inside the Unreal Editor. It authors 10 biome graph recipes at four independent world-detail scales plus five spline-driven infrastructure families (roads, castle walls, fences, bridges and riverbanks). It lives in a separate `/Game/HauntedKingdom/PCG_Advanced` folder and does not overwrite the original graph library. See [the advanced PCG production guide](Docs/ADVANCED_PCG_WORLD_GENERATION.md) for wiring, profiling and quality gates. These are graph recipes authored by the editor script; they become actual .uasset files only after the script is run successfully in UE 5.9.
+
+
+## Integrated PCG protection, Landscape masks and reusable clusters
+
+The advanced PCG library now includes native Landscape data acquisition with layer-weight metadata, optional Landscape Layer Sampler filtering, explicit protected-space subtraction through tagged `AHKPCGExclusionVolume` primitives and PCG Difference nodes, and reusable input-driven PCG subgraphs for roots, rubble, mushrooms and grave clusters. `AHKBiomeRegionActor` applies each biome's density multiplier to a per-region transient graph clone, so regions can share one graph asset without sharing density settings. See [the integrated advanced PCG guide](Docs/ADVANCED_PCG_WORLD_GENERATION.md). The script must still be run and inspected inside UE 5.9; editor graph serialization and in-world results have not been verified from GitHub.
