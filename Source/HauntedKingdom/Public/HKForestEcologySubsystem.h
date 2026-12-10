@@ -67,6 +67,7 @@ protected:
 private:
     UPROPERTY(Transient) TArray<TObjectPtr<AHKForestEcologyRegion>> Regions;
     TMap<FIntPoint, FHKForestCellState> Cells;
+    TArray<FIntPoint> CellKeys;
     float Accumulator = 0.0f;
     float SimulationYears = 0.0f;
     int32 Cursor = 0;

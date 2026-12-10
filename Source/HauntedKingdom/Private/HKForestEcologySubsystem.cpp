@@ -11,7 +11,7 @@ void UHKForestEcologySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 }
 void UHKForestEcologySubsystem::Deinitialize()
 {
-    Regions.Reset(); Cells.Reset(); Super::Deinitialize();
+    Regions.Reset(); Cells.Reset(); CellKeys.Reset(); Super::Deinitialize();
 }
 TStatId UHKForestEcologySubsystem::GetStatId() const
 {
@@ -32,17 +32,15 @@ void UHKForestEcologySubsystem::Tick(float DeltaTime)
         Accumulator-=Step;
         const float SimulatedDays=Step*InGameDaysPerRealSecond;
         SimulationYears+=SimulatedDays/365.0f;
-        if (Cells.Num()>0)
+        if (CellKeys.Num()>0)
         {
-            TArray<FIntPoint> Keys;
-            Cells.GenerateKeyArray(Keys);
-            const int32 Work=FMath::Min(MaxCellsPerStep,Keys.Num());
+            const int32 Work=FMath::Min(MaxCellsPerStep,CellKeys.Num());
             for (int32 Index=0;Index<Work;++Index)
             {
-                const int32 KeyIndex=(Cursor+Index)%Keys.Num();
-                if (FHKForestCellState* Cell=Cells.Find(Keys[KeyIndex])) SimulateCell(*Cell,Step);
+                const int32 KeyIndex=(Cursor+Index)%CellKeys.Num();
+                if (FHKForestCellState* Cell=Cells.Find(CellKeys[KeyIndex])) SimulateCell(*Cell,Step);
             }
-            Cursor=Keys.Num()>0?(Cursor+Work)%Keys.Num():0;
+            Cursor=(Cursor+Work)%CellKeys.Num();
         }
         ++Steps; ++StepsSinceCompaction;
         if (StepsSinceCompaction>=120) {CompactRegions();StepsSinceCompaction=0;}
@@ -87,8 +85,12 @@ AHKForestEcologyRegion* UHKForestEcologySubsystem::FindRegion(const FVector& Pos
 FHKForestCellState& UHKForestEcologySubsystem::FindOrCreateCell(const FVector& Position,AHKForestEcologyRegion* Region)
 {
     const FIntPoint Grid=ToGrid(Position);
+    if (FHKForestCellState* Existing=Cells.Find(Grid)) return *Existing;
     FHKForestCellState& Cell=Cells.FindOrAdd(Grid);
-    if (!Cell.bInitialized) {Cell.Grid=Grid;Cell.RandomSeed=MakeCellSeed(Grid);InitializeCell(Cell,Position,Region);}
+    CellKeys.Add(Grid);
+    Cell.Grid=Grid;
+    Cell.RandomSeed=MakeCellSeed(Grid);
+    InitializeCell(Cell,Position,Region);
     return Cell;
 }
 void UHKForestEcologySubsystem::InitializeCell(FHKForestCellState& Cell,const FVector& Position,AHKForestEcologyRegion* Region)
