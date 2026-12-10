@@ -165,7 +165,7 @@ bool UHKSaveSubsystem::LoadCheckpoint(const FString& SlotName, int32 UserIndex)
         {
             AHKWildlifeHabitatRegion* Region = *It; if (!IsValid(Region)) continue;
             if (SaveObject->SaveVersion >= 4 && Region->GetPersistentRegionId().IsValid())
-            { float CurrentValue = Region->GetHumanDisturbance(); if (HabitatSimulation) HabitatSimulation->RegisterHabitatRegion(Region->GetPersistentRegionId(), CurrentValue); }
+            { float CurrentValue = Region->GetHumanDisturbance(); if (HabitatSimulation) HabitatSimulation->RegisterHabitatRegion(Region->GetPersistentRegionId(), CurrentValue); Region->RestoreHumanDisturbance(CurrentValue); }
             else if (const float* LegacyValue = SavedDisturbance.Find(Region->GetFName())) Region->RestoreHumanDisturbance(*LegacyValue);
         }
     }
