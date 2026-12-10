@@ -4,13 +4,15 @@ from __future__ import annotations
 import ast
 import csv
 import json
+import os
 import re
 import sys
 import urllib.request
 
 OWNER_REPO = "yuanjing-sudo/Haunted-Kingdom"
-API = f"https://api.github.com/repos/{OWNER_REPO}/git/trees/main?recursive=1"
-RAW = f"https://raw.githubusercontent.com/{OWNER_REPO}/main/"
+REF = os.environ.get("GITHUB_SHA", "main")
+API = f"https://api.github.com/repos/{OWNER_REPO}/git/trees/{REF}?recursive=1"
+RAW = f"https://raw.githubusercontent.com/{OWNER_REPO}/{REF}/"
 HEADERS = {"User-Agent": "HauntedKingdom-Project-Validator/1.1"}
 
 def fetch(url: str) -> bytes:
