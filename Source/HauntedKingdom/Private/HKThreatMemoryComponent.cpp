@@ -88,7 +88,12 @@ void UHKThreatMemoryComponent::DecayAndPrune()
         Record.Suspicion=FMath::Max(0.0f,Record.Suspicion-SuspicionDecayPerSecond*UpdateInterval);
         if (!FMath::IsNearlyEqual(Old,Record.Suspicion)) UpdateRecordState(Record);
         if (Record.Suspicion<=KINDA_SMALL_NUMBER&&Record.State==EHKThreatState::Unaware)
+        {
+            const EHKThreatState Previous=Record.State;
             Record.State=EHKThreatState::Lost;
+            if (Previous!=Record.State)
+                OnThreatStateChanged.Broadcast(Record.SuspectedActor.Get(),Record.State,Record.LastKnownLocation);
+        }
     }
 }
 

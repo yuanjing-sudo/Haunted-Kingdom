@@ -56,5 +56,5 @@ void UHKNoiseSubsystem::PruneOldStimuli()
 {
     if (!GetWorld()) return;
     const double Cutoff=GetWorld()->GetTimeSeconds()-RetentionSeconds;
-    RecentStimuli.RemoveAll([Cutoff](const FHKNoiseStimulus& Item){return Item.WorldTime<Cutoff||!IsValid(Item.Instigator);});
+    RecentStimuli.RemoveAll([Cutoff](const FHKNoiseStimulus& Item){return Item.WorldTime<Cutoff||(Item.Instigator!=nullptr&&!IsValid(Item.Instigator));});
 }
