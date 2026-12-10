@@ -42,6 +42,12 @@ protected:
     UPROPERTY(Transient)
     TObjectPtr<UPCGGraph> RuntimeGraph;
 
+    UPROPERTY(Transient)
+    TObjectPtr<UPCGGraph> RuntimeGraphSource;
+
+    UPROPERTY(Transient)
+    float RuntimeAppliedDensityMultiplier = -1.0f;
+
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category="Biome")
     TObjectPtr<UHKBiomeDefinition> BiomeDefinition;
 
