@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "AIController.h"
+#include "HKThreatMemoryComponent.h"
 #include "HKEnemyAIController.generated.h"
 class AHKEnemyCharacter;
 

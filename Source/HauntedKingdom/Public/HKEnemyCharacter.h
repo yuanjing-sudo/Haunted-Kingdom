@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "HKThreatMemoryComponent.h"
 #include "HKEnemyCharacter.generated.h"
 class UHKHearingComponent;
 class UHKThreatMemoryComponent;

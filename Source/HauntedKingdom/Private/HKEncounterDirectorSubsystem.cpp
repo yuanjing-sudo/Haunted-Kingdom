@@ -85,7 +85,7 @@ void UHKEncounterDirectorSubsystem::UpdateIntensity()
     else if (ThreatPressure>=0.18f) Next=EHKEncounterIntensity::Uneasy;
     if (Next!=Intensity) { const EHKEncounterIntensity Previous=Intensity; Intensity=Next; OnIntensityChanged.Broadcast(Previous,Intensity); }
 }
-bool UHKEncounterDirectorSubsystem::FindSpawnTransform(const FHKEncounterProfile& Profile,FTransform& OutTransform) const
+bool UHKEncounterDirectorSubsystem::FindSpawnTransform(const FHKEncounterProfile& Profile,FTransform& OutTransform)
 {
     ACharacter* Player=UGameplayStatics::GetPlayerCharacter(this,0); if (!IsValid(Player)||!GetWorld()) return false;
     UNavigationSystemV1* Nav=FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());

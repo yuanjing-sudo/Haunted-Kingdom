@@ -2,6 +2,7 @@
 #include "HKEnemyCharacter.h"
 #include "HKThreatMemoryComponent.h"
 #include "NavigationSystem.h"
+#include "Navigation/PathFollowingComponent.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "Kismet/GameplayStatics.h"

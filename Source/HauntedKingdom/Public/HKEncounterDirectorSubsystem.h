@@ -54,7 +54,7 @@ private:
     void EvaluateEncounterPressure();
     void PruneActiveEnemies();
     void UpdateIntensity();
-    bool FindSpawnTransform(const FHKEncounterProfile& Profile,FTransform& OutTransform) const;
+    bool FindSpawnTransform(const FHKEncounterProfile& Profile,FTransform& OutTransform);
     bool IsSpawnPointHidden(FVector Point,AActor* Player) const;
     const FHKEncounterProfile* FindProfile(FName ProfileId) const;
 };
