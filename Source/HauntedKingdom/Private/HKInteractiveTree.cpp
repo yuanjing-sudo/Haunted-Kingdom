@@ -2,6 +2,7 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
+#include "Engine/DamageEvents.h"
 #include "TimerManager.h"
 
 AHKInteractiveTree::AHKInteractiveTree()
@@ -77,6 +78,7 @@ void AHKInteractiveTree::RegrowTree()
     if (!IsValid(Trunk)) return;
     GetWorldTimerManager().ClearTimer(RegrowthTimer);
     Trunk->SetSimulatePhysics(false);
+    Trunk->AttachToComponent(SceneRoot, FAttachmentTransformRules::KeepWorldTransform);
     Trunk->SetPhysicsLinearVelocity(FVector::ZeroVector);
     Trunk->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
     Trunk->SetRelativeTransform(InitialTrunkTransform);
