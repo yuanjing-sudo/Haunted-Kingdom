@@ -102,7 +102,7 @@ private:
     TArray<FResident> Residents;
     FTimerHandle SimulationTimer;
     FTimerHandle DepartureTimer;
-    FRandomStream Random;
+    mutable FRandomStream Random;
     EHKBatColonyPhase Phase = EHKBatColonyPhase::Roosting;
     float DayProgress = 0.5f;
     float PhaseElapsed = 0.0f;
