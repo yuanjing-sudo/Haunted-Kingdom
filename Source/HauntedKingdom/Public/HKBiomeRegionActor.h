@@ -5,6 +5,7 @@
 
 class UBoxComponent;
 class UPCGComponent;
+class UPCGGraph;
 class UHKBiomeDefinition;
 
 /** Bounded region actor that evaluates a native Unreal PCG graph for one biome zone. */
@@ -36,6 +37,10 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
     TObjectPtr<UPCGComponent> PCGComponent;
+
+    // Per-region transient graph clone: density changes never mutate the shared Data Asset graph.
+    UPROPERTY(Transient)
+    TObjectPtr<UPCGGraph> RuntimeGraph;
 
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category="Biome")
     TObjectPtr<UHKBiomeDefinition> BiomeDefinition;
