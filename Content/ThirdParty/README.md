@@ -1,16 +1,11 @@
 # Third-party Unreal assets
 
-Import downloaded/licensed assets into this folder structure:
+Import external content under `Content/ThirdParty/<Publisher>/<AssetName>/`. Keep source-pack structure intact, preserve licence notices and record provenance in `Docs/ASSET_CATALOG.md`.
 
-- `Content/ThirdParty/PolyHaven/<AssetName>/`
-- `Content/ThirdParty/ambientCG/<AssetName>/`
-- `Content/ThirdParty/Fab/<Publisher>/<AssetName>/`
+## Kenney CC0 3D library
 
-Do not commit large binary asset libraries to Git unless the repository owner explicitly chooses Git LFS and verifies the licences permit redistribution. Keep the asset source and licence details in `Docs/ASSET_CATALOG.md`.
+The pinned manifest now enumerates **4,812 GLB static meshes and 89 PNG textures** from the complete Kenney 3D source library. Download the bundle using the **Build Kenney CC0 asset bundle** GitHub Actions workflow or `Scripts/download_kenney_cc0_bundle.py`.
 
-No third-party binary assets are currently included in this repository. This folder is an import destination convention only.
+Extract the archive at the project root, then run `Scripts/ue_editor/import_kenney_asset_library.py` inside UE 5.9 to batch-import into `/Game/ThirdParty/Kenney/<pack>/`. Enable the glTF importer first. Start with a small smoke test and inspect representative imports before importing the entire collection.
 
-
-## Bulk Kenney CC0 environment set
-
-The pinned source manifest lists 1,500 static GLB meshes and 22 shared PNG textures. Build the binary ZIP using the GitHub Actions workflow or local downloader described in [Docs/BULK_ASSET_IMPORT.md](../../Docs/BULK_ASSET_IMPORT.md). Import the extracted folder into this directory; do not commit the ZIP or duplicate binary archive to Git.
+This is a broad source pool: some kits are stylized or unrelated to a gothic-horror setting. Keep original pack folders separate and curate what enters each biome's PCG selector. Do not commit the ZIP or duplicate binary archive to Git.

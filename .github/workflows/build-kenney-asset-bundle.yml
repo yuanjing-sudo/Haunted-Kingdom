@@ -9,13 +9,13 @@ permissions:
 jobs:
   download-assets:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-      - name: Download pinned CC0 environment models
+      - name: Download complete pinned CC0 3D library (GLB meshes and shared PNG textures)
         run: |
           mkdir -p Scripts
           curl --fail --location --silent --show-error \
