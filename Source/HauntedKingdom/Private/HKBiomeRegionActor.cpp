@@ -46,6 +46,14 @@ void AHKBiomeRegionActor::ApplyBiomeConfiguration()
     if (PCGComponent && BiomeDefinition && BiomeDefinition->GenerationGraph)
     {
         PCGComponent->SetGraph(BiomeDefinition->GenerationGraph);
+
+        // Give every biome type a reproducible random stream, while allowing
+        // designers to create deterministic variants with SeedOffset.
+        // The PCG component seed is consumed by seeded PCG nodes such as
+        // Surface Sampler, Select Points, Transform Points and Mesh Spawner.
+        const uint32 BiomeHash = GetTypeHash(BiomeDefinition->BiomeId);
+        PCGComponent->Seed = static_cast<int32>(73129u + BiomeHash +
+            static_cast<uint32>(BiomeDefinition->SeedOffset));
     }
 }
 
