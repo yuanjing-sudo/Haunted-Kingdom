@@ -11,7 +11,6 @@
 #include "TimerManager.h"
 #include "HKWindFieldSubsystem.h"
 #include "HKForestEcologySubsystem.h"
-#include "HKHydrologySubsystem.h"
 
 namespace HKTreePhysics
 {
@@ -267,8 +266,6 @@ void AHKInteractiveTree::BreakRootAndFall(float ImpactImpulseNs, const FVector& 
         const float Disturbance = FMath::Clamp(ImpactImpulseNs / FMath::Max(1.0f, FallThresholdImpulseNs * 2.5f), 0.15f, 1.0f);
         if (UHKForestEcologySubsystem* Ecology = GetWorld()->GetSubsystem<UHKForestEcologySubsystem>())
             Ecology->ApplyDisturbance(Point, 650.0f, Disturbance, 0.8f);
-        if (UHKHydrologySubsystem* Hydrology = GetWorld()->GetSubsystem<UHKHydrologySubsystem>())
-            Hydrology->ApplyCompaction(Point, 480.0f, Disturbance * 0.65f);
     }
     if (bAllowRegrowth && RegrowthDelay > 0.0f && GetWorld())
         GetWorldTimerManager().SetTimer(RegrowthTimer, this, &AHKInteractiveTree::RegrowTree, RegrowthDelay, false);

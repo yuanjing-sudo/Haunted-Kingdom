@@ -151,8 +151,9 @@ try:
     for token in ("EvaluateHabitat","UHKHydrologySubsystem","UHKForestEcologySubsystem","AddBiomePressure"):
         if token not in habitat: errors.append(f"Wildlife habitat integration missing {token}.")
     tree = fetch(RAW + "Source/HauntedKingdom/Private/HKInteractiveTree.cpp").decode("utf-8")
-    for token in ("UHKWindFieldSubsystem","SampleWindAt","ApplyDisturbance","ApplyCompaction"):
+    for token in ("UHKWindFieldSubsystem","SampleWindAt","ApplyDisturbance"):
         if token not in tree: errors.append(f"Interactive tree environmental integration missing {token}.")
+    if "ApplyCompaction" not in ecology: errors.append("Forest disturbance is not propagated to hydrology compaction.")
     bats = fetch(RAW + "Source/HauntedKingdom/Private/HKBatColonySubsystem.cpp").decode("utf-8")
     for token in ("EvaluateHabitat","TryAssignRoost","ReportWildlifePopulation","SetHabitatContext"):
         if token not in bats: errors.append(f"Bat colony habitat integration missing {token}.")

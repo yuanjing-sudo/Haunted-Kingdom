@@ -2,7 +2,13 @@
 #include "HKBatColonySubsystem.h"
 #include "Engine/World.h"
 #include "HKBatCreature.h"
-AHKBatColonyDirector::AHKBatColonyDirector(){PrimaryActorTick.bCanEverTick=false;}
+#include "Components/SceneComponent.h"
+AHKBatColonyDirector::AHKBatColonyDirector()
+{
+    PrimaryActorTick.bCanEverTick=false;
+    SceneRoot=CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+    SetRootComponent(SceneRoot);
+}
 void AHKBatColonyDirector::BeginPlay()
 {
     Super::BeginPlay();
