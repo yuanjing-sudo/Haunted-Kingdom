@@ -1,26 +1,28 @@
 name: Acquire bat creature assets
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "Scripts/download_bat_assets.py"
+      - ".github/workflows/acquire-bat-assets.yml"
 permissions:
   contents: write
 jobs:
   acquire:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Download publicly accessible bat GLB assets
-        run: python Scripts/download_bat_assets.py
-      - name: Commit acquired source assets
+      - name: Fetch downloader at triggering commit
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Content/ThirdParty/Bats/Source
-          if git diff --cached --quiet; then
-            echo "No new asset content."
-          else
-            git commit -m "Add verified bat creature source models"
-            git push
-          fi
+          python - <<'PY'
+          import urllib.request
+          url = "https://raw.githubusercontent.com/\${{ github.repository }}/\${{ github.sha }}/Scripts/download_bat_assets.py"
+          urllib.request.urlretrieve(url, "download_bat_assets.py")
+          PY
+      - name: Download and publish bat model binaries
+        env:
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: \${{ github.repository }}
+        run: python download_bat_assets.py --publish
