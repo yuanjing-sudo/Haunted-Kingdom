@@ -54,21 +54,32 @@ void AHKBiomeRegionActor::ApplyBiomeConfiguration()
 
     // Never edit the shared Data Asset graph: two regions can use the same
     // biome definition but have different density multipliers and seeds.
-    RuntimeGraph = DuplicateObject<UPCGGraph>(
-        BiomeDefinition->GenerationGraph, this,
-        MakeUniqueObjectName(this, UPCGGraph::StaticClass(), TEXT("RuntimeBiomeGraph")));
-
-    if (!RuntimeGraph)
-    {
-        UE_LOG(LogTemp, Error, TEXT("HK Biome: failed to create a per-region PCG graph instance for %s."),
-            *GetName());
-        PCGComponent->SetGraph(BiomeDefinition->GenerationGraph);
-        return;
-    }
-
     const float SafeDensityMultiplier = FMath::Clamp(BiomeDefinition->DensityMultiplier, 0.0f, 4.0f);
-    RuntimeGraph->ForEachNode([SafeDensityMultiplier](UPCGNode* Node)
+    const bool bNeedsRuntimeClone = !RuntimeGraph ||
+        RuntimeGraphSource != BiomeDefinition->GenerationGraph ||
+        !FMath::IsNearlyEqual(RuntimeAppliedDensityMultiplier, SafeDensityMultiplier);
+
+    if (bNeedsRuntimeClone)
     {
+        RuntimeGraph = DuplicateObject<UPCGGraph>(
+            BiomeDefinition->GenerationGraph, this,
+            MakeUniqueObjectName(this, UPCGGraph::StaticClass(), TEXT("RuntimeBiomeGraph")));
+
+        if (!RuntimeGraph)
+        {
+            UE_LOG(LogTemp, Error, TEXT("HK Biome: failed to create a per-region PCG graph instance for %s."),
+                *GetName());
+            PCGComponent->SetGraph(BiomeDefinition->GenerationGraph);
+            return;
+        }
+
+        RuntimeGraphSource = BiomeDefinition->GenerationGraph;
+        RuntimeAppliedDensityMultiplier = SafeDensityMultiplier;
+    }
+    if (bNeedsRuntimeClone)
+    {
+        RuntimeGraph->ForEachNode([SafeDensityMultiplier](UPCGNode* Node)
+        {
         if (!Node) return true;
         UPCGSettings* Settings = Node->GetSettings();
         if (!Settings) return true;
@@ -83,8 +94,9 @@ void AHKBiomeRegionActor::ApplyBiomeConfiguration()
             DensityProperty->SetPropertyValue_InContainer(
                 Settings, FMath::Max(0.0f, BaseDensity * SafeDensityMultiplier));
         }
-        return true;
-    });
+            return true;
+        });
+    }
 
     PCGComponent->SetGraph(RuntimeGraph);
 
