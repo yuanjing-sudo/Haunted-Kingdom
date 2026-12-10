@@ -8,6 +8,13 @@
 #include "HKForestEcologySubsystem.h"
 #include "HKWorldSaveGame.generated.h"
 
+USTRUCT()
+struct FHKHabitatRegionSaveData
+{
+    GENERATED_BODY()
+    UPROPERTY(SaveGame) FName ActorName=NAME_None;
+    UPROPERTY(SaveGame) float HumanDisturbance=0.0f;
+};
 UCLASS()
 class HAUNTEDKINGDOM_API UHKWorldSaveGame : public USaveGame
 {
@@ -54,6 +61,9 @@ public:
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
     float ForestSimulationYears = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
+    TArray<FHKHabitatRegionSaveData> HabitatRegions;
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category="Quest")
     TMap<FName, FHKQuestProgressRecord> QuestProgress;

@@ -53,6 +53,10 @@ void AHKWildlifeHabitatRegion::AddHumanDisturbance(float Amount)
 {
     HumanDisturbance=FMath::Clamp(HumanDisturbance+Amount,0.0f,1.0f);
 }
+void AHKWildlifeHabitatRegion::RestoreHumanDisturbance(float Value)
+{
+    HumanDisturbance=FMath::Clamp(Value,0.0f,1.0f);
+}
 void AHKWildlifeHabitatRegion::DecayDisturbance()
 {
     HumanDisturbance=FMath::Max(0.0f,HumanDisturbance-FMath::Max(0.0f,DisturbanceRecoveryPerSecond)*5.0f);

@@ -55,6 +55,8 @@ required = {
     "Source/HauntedKingdom/Private/HKBatColonyDirector.cpp",
     "Source/HauntedKingdom/Public/HKWorldSaveGame.h",
     "Source/HauntedKingdom/Private/HKSaveSubsystem.cpp",
+    "Source/HauntedKingdom/Public/HKWildlifeHabitatRegion.h",
+    "Source/HauntedKingdom/Private/HKWildlifeHabitatRegion.cpp",
     "Source/HauntedKingdom/Public/HKForestEcologySubsystem.h",
     "Source/HauntedKingdom/Private/HKForestEcologySubsystem.cpp",
     "Source/HauntedKingdom/Public/HKBatCreature.h",
@@ -177,9 +179,13 @@ try:
     save_source = fetch(RAW + "Source/HauntedKingdom/Private/HKSaveSubsystem.cpp").decode("utf-8")
     if "SaveVersion = 3" not in save_header or "SaveVersion = 3" not in save_source:
         errors.append("World save format was not upgraded to version 3.")
-    for token in ("HydrologyCells","BiomeStates","SimulationWorldHours","ForestCells","ForestSimulationYears"):
+    for token in ("HydrologyCells","BiomeStates","SimulationWorldHours","ForestCells","ForestSimulationYears","HabitatRegions"):
         if token not in save_header + save_source: errors.append(f"World save payload missing {token}.")
-    for token in ("CaptureSaveData","RestoreSaveData","CaptureBiomeStates","RestoreBiomeStates","ForestSimulationYears"):
+    habitat_region = fetch(RAW + "Source/HauntedKingdom/Private/HKWildlifeHabitatRegion.cpp").decode("utf-8")
+    for token in ("GetHumanDisturbance","RestoreHumanDisturbance"):
+        if token not in habitat_region + fetch(RAW + "Source/HauntedKingdom/Public/HKWildlifeHabitatRegion.h").decode("utf-8"):
+            errors.append(f"Habitat disturbance persistence missing {token}.")
+    for token in ("CaptureSaveData","RestoreSaveData","CaptureBiomeStates","RestoreBiomeStates","ForestSimulationYears","HabitatRestoreLimit","HabitatActors.Sort"):
         if token not in save_source: errors.append(f"Checkpoint subsystem is not wired to {token}.")
     if "SaveObject->SaveVersion != 3" not in save_source:
         errors.append("Checkpoint loader does not preserve compatibility with version 3 saves.")

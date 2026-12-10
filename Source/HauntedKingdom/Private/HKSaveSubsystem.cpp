@@ -9,6 +9,7 @@
 #include "HKHydrologySubsystem.h"
 #include "HKWorldSimulationSubsystem.h"
 #include "HKForestEcologySubsystem.h"
+#include "HKWildlifeHabitatRegion.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
@@ -75,6 +76,21 @@ bool UHKSaveSubsystem::SaveCheckpoint(const FString& SlotName, int32 UserIndex)
         Hydrology->CaptureSaveData(SaveObject->HydrologyCells);
     if(UHKForestEcologySubsystem* Ecology=GetWorld()->GetSubsystem<UHKForestEcologySubsystem>())
         Ecology->CaptureSaveData(SaveObject->ForestCells,SaveObject->ForestSimulationYears);
+    TArray<AHKWildlifeHabitatRegion*> HabitatActors;
+    for(TActorIterator<AHKWildlifeHabitatRegion> It(GetWorld());It;++It)HabitatActors.Add(*It);
+    HabitatActors.Sort([](const AHKWildlifeHabitatRegion* A,const AHKWildlifeHabitatRegion* B)
+    {
+        if(!A)return false;
+        if(!B)return true;
+        return A->GetFName().ToString()<B->GetFName().ToString();
+    });
+    for(int32 Index=0;Index<HabitatActors.Num()&&Index<256;++Index)
+    {
+        AHKWildlifeHabitatRegion* Region=HabitatActors[Index];if(!IsValid(Region))continue;
+        FHKHabitatRegionSaveData& RegionSave=SaveObject->HabitatRegions.AddDefaulted_GetRef();
+        RegionSave.ActorName=Region->GetFName();
+        RegionSave.HumanDisturbance=Region->GetHumanDisturbance();
+    }
 
     const bool bSaved = UGameplayStatics::SaveGameToSlot(SaveObject, SlotName, UserIndex);
     if (!bSaved) UE_LOG(LogTemp, Error, TEXT("HK Save: failed to write slot '%s'."), *SlotName);
@@ -134,6 +150,15 @@ bool UHKSaveSubsystem::LoadCheckpoint(const FString& SlotName, int32 UserIndex)
             Hydrology->RestoreSaveData(SaveObject->HydrologyCells);
         if(UHKForestEcologySubsystem* Ecology=GetWorld()->GetSubsystem<UHKForestEcologySubsystem>())
             Ecology->RestoreSaveData(SaveObject->ForestCells,SaveObject->ForestSimulationYears);
+        TMap<FName,float> SavedDisturbance;
+        const int32 HabitatRestoreLimit=FMath::Min(SaveObject->HabitatRegions.Num(),256);
+        for(int32 Index=0;Index<HabitatRestoreLimit;++Index)
+        {
+            const FHKHabitatRegionSaveData& RegionSave=SaveObject->HabitatRegions[Index];
+            if(!RegionSave.ActorName.IsNone())SavedDisturbance.Add(RegionSave.ActorName,FMath::Clamp(RegionSave.HumanDisturbance,0.0f,1.0f));
+        }
+        for(TActorIterator<AHKWildlifeHabitatRegion> It(GetWorld());It;++It)
+            if(const float* Value=SavedDisturbance.Find(It->GetFName()))It->RestoreHumanDisturbance(*Value);
     }
     return true;
 }
