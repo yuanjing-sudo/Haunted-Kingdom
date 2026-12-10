@@ -2,7 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "HKBreakableEnvironmentActor.generated.h"
-class UStaticMeshComponent;
+class UStaticMeshComponent;\nclass UStaticMesh;\nclass USceneComponent;\nclass AController;\nclass AHKBreakableEnvironmentActor;\nstruct FDamageEvent;
 class UParticleSystem;
 class USoundBase;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHKEnvironmentBroken,AHKBreakableEnvironmentActor*,BrokenActor);

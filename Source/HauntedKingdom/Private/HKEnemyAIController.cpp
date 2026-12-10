@@ -1,6 +1,7 @@
 #include "HKEnemyAIController.h"
 #include "HKEnemyCharacter.h"
 #include "HKThreatMemoryComponent.h"
+#include "HKPlayerStealthComponent.h"
 #include "NavigationSystem.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Engine/World.h"
@@ -100,7 +101,9 @@ bool AHKEnemyAIController::CanSeeActor(AActor* Target, float& OutConfidence) con
     const float RangeFactor = 1.0f - FMath::Clamp(Distance / SightRange, 0.0f, 1.0f);
     const float AngleFactor = FMath::GetMappedRangeValueClamped(FVector2D(0.5f,1.0f), FVector2D(0.3f,1.0f), Dot);
     OutConfidence = FMath::Clamp(RangeFactor * 0.58f + AngleFactor * 0.42f, 0.12f, 1.0f);
-    return true;
+    if (const UHKPlayerStealthComponent* Stealth=Target->FindComponentByClass<UHKPlayerStealthComponent>())
+        OutConfidence *= Stealth->GetVisualDetectability();
+    return OutConfidence >= 0.04f;
 }
 AActor* AHKEnemyAIController::FindVisiblePlayer(float& OutConfidence) const
 {
@@ -198,10 +201,15 @@ void AHKEnemyAIController::UpdatePursuit()
 void AHKEnemyAIController::BeginPursuit(AActor* Target)
 {
     if (!IsValid(Target) || !Enemy.IsValid()) return;
+    const bool bNewTarget=CurrentTarget.Get()!=Target;
+    const bool bWasPursuing=BrainState==EHKEnemyBrainState::Pursue;
     CurrentTarget = Target; LastKnownTargetLocation = Target->GetActorLocation();
     SetBrainState(EHKEnemyBrainState::Pursue);
-    if (FVector::DistSquared(Enemy->GetActorLocation(), Target->GetActorLocation()) > FMath::Square(PursuitStopDistance))
-        MoveToActor(Target, PursuitStopDistance, true, true, true, nullptr, true);
+    if (bNewTarget || !bWasPursuing || GetMoveStatus()==EPathFollowingStatus::Idle)
+    {
+        if (FVector::DistSquared(Enemy->GetActorLocation(), Target->GetActorLocation()) > FMath::Square(PursuitStopDistance))
+            MoveToActor(Target, PursuitStopDistance, true, true, true, nullptr, true);
+    }
 }
 void AHKEnemyAIController::LoseTarget()
 {
