@@ -25,15 +25,37 @@ The script is intentionally non-destructive: existing advanced graphs are kept. 
 6. Keep castle silhouettes, boss arenas, entrances, secret doors and cinematic compositions authored. Use PCG for controlled modular construction and dressing around these hero layouts, not unconstrained random replacement.
 7. Use World Partition, PCG partitioning, HLODs and Data Layers to stream the world. Profile point counts, instance counts, memory, generation time and cell transitions before expanding region bounds.
 
+## Landscape masks and protected-space subtraction
+
+The advanced graph script now tries to obtain native Landscape data with layer-weight metadata enabled, then inserts a Landscape Layer Sampler filter when that settings class is exposed by the installed UE Python build. The expected Landscape Layer Info names are declared in `LANDSCAPE_LAYER_BY_BIOME`: `ForestSoil`, `WetMud`, `DeadGrass`, `CorruptedGround` and `Stone`. Those names must match the actual Layer Info assets and painted Landscape layers. If the sampler class is unavailable, the script logs that the metadata is collected but no layer filter node was inserted; do not treat that fallback as filtered generation.
+
+Protected-space subtraction is now represented explicitly in the graph. Add `AHKPCGExclusionVolume` actors around roads, doors, boss arenas, puzzle spaces, secret entrances and other clear gameplay areas. They expose the actor tag `PCG_BiomeExclusion` and component tag `BiomeExclusion`. The graph's primitive-data query collects those components and a native PCG Difference node subtracts their volumes from the candidate points before spawning. The existing `AHKLandmarkAssembly` now tags its authored protected-zone boxes for the same query. Keep the PCG exclusion actor and component tags intact when making Blueprint subclasses.
+
+`UHKBiomeDefinition::DensityMultiplier` is now applied per region by duplicating the assigned graph into a transient runtime graph and scaling its native `PointsPerSquaredMeter` sampler properties. This avoids changing a shared graph asset used by another region. The clone is refreshed only when the source graph or multiplier changes. The biome seed remains region-deterministic through the PCG component seed.
+
+## Reusable cluster subgraphs
+
+The authoring script also creates reusable input-driven subgraphs under `/Game/HauntedKingdom/PCG_Advanced/Clusters`: RootTangle, RubblePile, MushroomPatch and GraveScatter. Biome graphs invoke the relevant cluster as a real `PCGSubgraphSettings` node, so the cluster recipe is authored once and reused by multiple biomes. Each subgraph accepts upstream points, applies seeded transform variation and spawns a curated mesh family. Empty mesh matches remain visible in the Output Log and must be fixed by importing or renaming assets.
+
 ## Production constraints that still matter
 
 - Surface sampling requires real input surfaces and component bounds. A graph does not generate a Landscape.
 - Spline graphs require actual spline input data. A spline sampler cannot infer a road or wall path by itself.
 - Mesh keyword matching is a convenience filter, not semantic understanding. Rename assets or curate mesh sets when a family is selected incorrectly.
 - The sampler footprint and density are probabilistic distribution controls, not a strict collision-aware minimum-distance solver.
-- This pass does not automatically implement protected-zone subtraction, landscape-layer masks, collision baking, navmesh baking, geometry deformation, animation, or bespoke hero architecture. Those need explicit graph branches and editor-authored data.
+- This pass wires protected-zone subtraction and optional Landscape Layer Sampler branches, but the exact node class/property exposure must be checked in the UE 5.9 Output Log. It does not bake collision/navmesh, deform meshes, author animation or replace bespoke hero architecture.
 - Keep gameplay-critical collision and navigation on CPU-compatible mesh/actor paths. Do not move interactive traps, doors, pickups, landmarks or navigation-critical props to GPU-only spawning.
 - PCG Python API exposure varies by engine version. The script uses guarded property assignment, but only UE 5.9 Editor execution can confirm graph serialization and runtime behavior.
+
+## Editor setup and validation order
+
+1. Create the Landscape Layer Info assets using the exact configured names and paint the corresponding layer weights.
+2. Place one or more `AHKPCGExclusionVolume` actors, resize them over the protected spaces and leave the exclusion toggle enabled.
+3. Rebuild authored landmarks so their protected-zone components carry the exclusion tag.
+4. Run the advanced authoring script. Inspect warnings for unavailable nodes, empty mesh families and missing Landscape layer filters.
+5. Open one graph and inspect the Difference connections and Landscape layer filter settings before generating a large region.
+6. Generate one small biome region, inspect the PCG debugger at the sampler, layer filter, Difference and spawner stages, then expand.
+7. Confirm that two regions sharing one biome Data Asset can use different density multipliers without affecting one another.
 
 ## Acceptance checklist
 
