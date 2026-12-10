@@ -5,6 +5,7 @@
 #include "HKQuestSubsystem.h"
 #include "HKHydrologySubsystem.h"
 #include "HKWorldSimulationSubsystem.h"
+#include "HKForestEcologySubsystem.h"
 #include "HKWorldSaveGame.generated.h"
 
 UCLASS()
@@ -47,6 +48,12 @@ public:
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
     TArray<FHKBiomeEcologyState> BiomeStates;
+
+    UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
+    TArray<FHKForestCellSaveData> ForestCells;
+
+    UPROPERTY(VisibleAnywhere, SaveGame, Category="World")
+    float ForestSimulationYears = 0.0f;
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category="Quest")
     TMap<FName, FHKQuestProgressRecord> QuestProgress;

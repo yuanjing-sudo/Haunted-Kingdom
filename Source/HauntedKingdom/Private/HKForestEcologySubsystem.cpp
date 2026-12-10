@@ -48,6 +48,48 @@ void UHKForestEcologySubsystem::Tick(float DeltaTime)
     }
     if (Steps==4 && Accumulator>Step*4.0f) Accumulator=Step*4.0f;
 }
+void UHKForestEcologySubsystem::CaptureSaveData(TArray<FHKForestCellSaveData>& OutCells,float& OutSimulationYears,int32 MaxCells) const
+{
+    OutCells.Reset();OutSimulationYears=SimulationYears;
+    TArray<FIntPoint> SortedKeys;Cells.GetKeys(SortedKeys);
+    SortedKeys.Sort([](const FIntPoint& A,const FIntPoint& B){return A.Y==B.Y?A.X<B.X:A.Y<B.Y;});
+    const int32 Limit=FMath::Clamp(MaxCells,0,8192);
+    OutCells.Reserve(FMath::Min(SortedKeys.Num(),Limit));
+    for(int32 Index=0;Index<SortedKeys.Num()&&Index<Limit;++Index)
+    {
+        const FHKForestCellState* Cell=Cells.Find(SortedKeys[Index]);if(!Cell)continue;
+        FHKForestCellSaveData& Saved=OutCells.AddDefaulted_GetRef();
+        Saved.Grid=Cell->Grid;Saved.SpeciesId=Cell->SpeciesId;Saved.Moisture=Cell->Moisture;
+        Saved.Nutrients=Cell->Nutrients;Saved.Canopy=Cell->Canopy;Saved.Biomass=Cell->Biomass;
+        Saved.Health=Cell->Health;Saved.AgeYears=Cell->AgeYears;Saved.Recovery=Cell->Recovery;
+        Saved.GrowthRatePercent=Cell->GrowthRatePercent;Saved.LifespanYears=Cell->LifespanYears;
+        Saved.MaximumDensity=Cell->MaximumDensity;Saved.RandomSeed=Cell->RandomSeed;
+    }
+}
+void UHKForestEcologySubsystem::RestoreSaveData(const TArray<FHKForestCellSaveData>& SavedCells,float SavedSimulationYears)
+{
+    Cells.Reset();CellKeys.Reset();Accumulator=0.0f;Cursor=0;StepsSinceCompaction=0;
+    SimulationYears=FMath::IsFinite(SavedSimulationYears)?FMath::Max(0.0f,SavedSimulationYears):0.0f;
+    const int32 RestoreLimit=FMath::Min(SavedCells.Num(),8192);
+    for(int32 Index=0;Index<RestoreLimit;++Index)
+    {
+        const FHKForestCellSaveData& Saved=SavedCells[Index];
+        if(Cells.Contains(Saved.Grid)||!FMath::IsFinite(Saved.Moisture)||!FMath::IsFinite(Saved.Nutrients)||
+            !FMath::IsFinite(Saved.Canopy)||!FMath::IsFinite(Saved.Biomass)||!FMath::IsFinite(Saved.Health)||
+            !FMath::IsFinite(Saved.AgeYears)||!FMath::IsFinite(Saved.Recovery)||
+            !FMath::IsFinite(Saved.GrowthRatePercent)||!FMath::IsFinite(Saved.LifespanYears)||
+            !FMath::IsFinite(Saved.MaximumDensity))continue;
+        FHKForestCellState Cell;Cell.Grid=Saved.Grid;Cell.SpeciesId=Saved.SpeciesId;
+        Cell.Moisture=FMath::Clamp(Saved.Moisture,0.0f,1.0f);Cell.Nutrients=FMath::Clamp(Saved.Nutrients,0.0f,1.0f);
+        Cell.Canopy=FMath::Clamp(Saved.Canopy,0.0f,1.0f);Cell.Biomass=FMath::Clamp(Saved.Biomass,0.0f,1.0f);
+        Cell.Health=FMath::Clamp(Saved.Health,0.0f,1.0f);Cell.AgeYears=FMath::Max(0.0f,Saved.AgeYears);
+        Cell.Recovery=FMath::Max(0.0f,Saved.Recovery);Cell.GrowthRatePercent=FMath::Clamp(Saved.GrowthRatePercent,0.0f,100.0f);
+        Cell.LifespanYears=FMath::Max(1.0f,Saved.LifespanYears);Cell.MaximumDensity=FMath::Clamp(Saved.MaximumDensity,0.0f,1.0f);
+        Cell.RandomSeed=Saved.RandomSeed;Cell.bInitialized=true;
+        Cells.Add(Cell.Grid,Cell);CellKeys.Add(Cell.Grid);
+    }
+}
+
 void UHKForestEcologySubsystem::RegisterRegion(AHKForestEcologyRegion* Region)
 {
     if (!IsValid(Region)) return;

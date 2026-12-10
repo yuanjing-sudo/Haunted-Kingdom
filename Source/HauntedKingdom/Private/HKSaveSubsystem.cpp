@@ -8,6 +8,7 @@
 #include "HKQuestSubsystem.h"
 #include "HKHydrologySubsystem.h"
 #include "HKWorldSimulationSubsystem.h"
+#include "HKForestEcologySubsystem.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
@@ -72,6 +73,8 @@ bool UHKSaveSubsystem::SaveCheckpoint(const FString& SlotName, int32 UserIndex)
     }
     if(UHKHydrologySubsystem* Hydrology=GetWorld()->GetSubsystem<UHKHydrologySubsystem>())
         Hydrology->CaptureSaveData(SaveObject->HydrologyCells);
+    if(UHKForestEcologySubsystem* Ecology=GetWorld()->GetSubsystem<UHKForestEcologySubsystem>())
+        Ecology->CaptureSaveData(SaveObject->ForestCells,SaveObject->ForestSimulationYears);
 
     const bool bSaved = UGameplayStatics::SaveGameToSlot(SaveObject, SlotName, UserIndex);
     if (!bSaved) UE_LOG(LogTemp, Error, TEXT("HK Save: failed to write slot '%s'."), *SlotName);
@@ -129,6 +132,8 @@ bool UHKSaveSubsystem::LoadCheckpoint(const FString& SlotName, int32 UserIndex)
         }
         if(UHKHydrologySubsystem* Hydrology=GetWorld()->GetSubsystem<UHKHydrologySubsystem>())
             Hydrology->RestoreSaveData(SaveObject->HydrologyCells);
+        if(UHKForestEcologySubsystem* Ecology=GetWorld()->GetSubsystem<UHKForestEcologySubsystem>())
+            Ecology->RestoreSaveData(SaveObject->ForestCells,SaveObject->ForestSimulationYears);
     }
     return true;
 }

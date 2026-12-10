@@ -37,6 +37,24 @@ struct FHKForestCellState
     UPROPERTY() int32 RandomSeed = 1;
     UPROPERTY() bool bInitialized = false;
 };
+USTRUCT()
+struct FHKForestCellSaveData
+{
+    GENERATED_BODY()
+    UPROPERTY(SaveGame) FIntPoint Grid=FIntPoint::ZeroValue;
+    UPROPERTY(SaveGame) FName SpeciesId=NAME_None;
+    UPROPERTY(SaveGame) float Moisture=0.5f;
+    UPROPERTY(SaveGame) float Nutrients=0.5f;
+    UPROPERTY(SaveGame) float Canopy=0.0f;
+    UPROPERTY(SaveGame) float Biomass=0.0f;
+    UPROPERTY(SaveGame) float Health=1.0f;
+    UPROPERTY(SaveGame) float AgeYears=0.0f;
+    UPROPERTY(SaveGame) float Recovery=0.0f;
+    UPROPERTY(SaveGame) float GrowthRatePercent=4.0f;
+    UPROPERTY(SaveGame) float LifespanYears=180.0f;
+    UPROPERTY(SaveGame) float MaximumDensity=0.78f;
+    UPROPERTY(SaveGame) int32 RandomSeed=1;
+};
 /** Deterministic, budgeted strategic-scale ecology simulation. */
 UCLASS()
 class HAUNTEDKINGDOM_API UHKForestEcologySubsystem : public UTickableWorldSubsystem
@@ -54,6 +72,8 @@ public:
     void ApplyDisturbance(const FVector& WorldPosition, float RadiusCm, float Severity, float SoilRecovery);
     UFUNCTION(BlueprintPure, Category="Haunted Kingdom|Ecology")
     int32 GetSimulatedCellCount() const { return Cells.Num(); }
+    void CaptureSaveData(TArray<FHKForestCellSaveData>& OutCells,float& OutSimulationYears,int32 MaxCells=8192) const;
+    void RestoreSaveData(const TArray<FHKForestCellSaveData>& SavedCells,float SavedSimulationYears);
     void RegisterRegion(AHKForestEcologyRegion* Region);
     void UnregisterRegion(AHKForestEcologyRegion* Region);
 protected:

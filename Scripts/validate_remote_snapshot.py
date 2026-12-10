@@ -55,6 +55,8 @@ required = {
     "Source/HauntedKingdom/Private/HKBatColonyDirector.cpp",
     "Source/HauntedKingdom/Public/HKWorldSaveGame.h",
     "Source/HauntedKingdom/Private/HKSaveSubsystem.cpp",
+    "Source/HauntedKingdom/Public/HKForestEcologySubsystem.h",
+    "Source/HauntedKingdom/Private/HKForestEcologySubsystem.cpp",
     "Source/HauntedKingdom/Public/HKBatCreature.h",
     "Source/HauntedKingdom/Private/HKBatCreature.cpp",
 }
@@ -175,9 +177,9 @@ try:
     save_source = fetch(RAW + "Source/HauntedKingdom/Private/HKSaveSubsystem.cpp").decode("utf-8")
     if "SaveVersion = 3" not in save_header or "SaveVersion = 3" not in save_source:
         errors.append("World save format was not upgraded to version 3.")
-    for token in ("HydrologyCells","BiomeStates","SimulationWorldHours"):
+    for token in ("HydrologyCells","BiomeStates","SimulationWorldHours","ForestCells","ForestSimulationYears"):
         if token not in save_header + save_source: errors.append(f"World save payload missing {token}.")
-    for token in ("CaptureSaveData","RestoreSaveData","CaptureBiomeStates","RestoreBiomeStates"):
+    for token in ("CaptureSaveData","RestoreSaveData","CaptureBiomeStates","RestoreBiomeStates","ForestSimulationYears"):
         if token not in save_source: errors.append(f"Checkpoint subsystem is not wired to {token}.")
     if "SaveObject->SaveVersion != 3" not in save_source:
         errors.append("Checkpoint loader does not preserve compatibility with version 3 saves.")
@@ -192,6 +194,12 @@ try:
         if token not in hydrology_header: errors.append(f"Hydrology save interface missing {token}.")
     for token in ("CaptureSaveData","RestoreSaveData","PendingRunoff","ClosestX","RestoreLimit"):
         if token not in hydrology: errors.append(f"Hydrology persistence/flow implementation missing {token}.")
+    forest_header = fetch(RAW + "Source/HauntedKingdom/Public/HKForestEcologySubsystem.h").decode("utf-8")
+    forest_source = fetch(RAW + "Source/HauntedKingdom/Private/HKForestEcologySubsystem.cpp").decode("utf-8")
+    for token in ("FHKForestCellSaveData","CaptureSaveData","RestoreSaveData"):
+        if token not in forest_header: errors.append(f"Forest ecology save interface missing {token}.")
+    for token in ("CaptureSaveData","RestoreSaveData","RestoreLimit","SimulationYears"):
+        if token not in forest_source: errors.append(f"Forest ecology persistence implementation missing {token}.")
     bats = fetch(RAW + "Source/HauntedKingdom/Private/HKBatColonySubsystem.cpp").decode("utf-8")
     for token in ("EvaluateHabitat","TryAssignRoost","ReportWildlifePopulation","SetHabitatContext"):
         if token not in bats: errors.append(f"Bat colony habitat integration missing {token}.")
