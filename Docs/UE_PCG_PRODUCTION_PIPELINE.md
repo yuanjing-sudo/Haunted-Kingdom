@@ -73,3 +73,10 @@ The six biome graphs and spline graph are the first procedural layer. The intend
 7. **Profile before scaling up.** Start with a small test region, inspect point counts and instance counts, then increase bounds. Use hierarchical generation and World Partition cells; build HLODs and test unload/reload.
 
 UE 5.9 also supports manual PCG data editing/overrides and embedded subgraphs. These are particularly useful for preserving artist-authored corrections while keeping the procedural source editable. The optional PCG Biome Core sample plugin provides a more advanced biome-volume/cache and recursive child-asset workflow; treat it as an optional extension rather than a hard dependency for this project.
+
+
+## Authored landmark construction
+
+Use AHKLandmarkAssembly for hero structures. The authored module array defines the silhouette and precise placement of unique architectural parts; named anchors expose important locations to gameplay, quest triggers and cinematics; protected-zone markers identify areas where PCG must not clutter the design. The actor owns a separate PCG component for a surrounding-dressing graph. Its graph must explicitly implement the exclusion logic; tagged marker components alone do not automatically filter points.
+
+Geometry Scripting is enabled in the project for editor-time custom mesh workflows. Use it to create and refine arches, stairs, trims and custom shapes, then bake final hero pieces to Static Mesh assets. Geometry Scripting is documented as Beta, and Dynamic Mesh Components lack Nanite, LOD and instanced-rendering support, so use baked Static Mesh assets for final hero architecture. See [Docs/AUTHORED_LANDMARK_PIPELINE.md](AUTHORED_LANDMARK_PIPELINE.md).
