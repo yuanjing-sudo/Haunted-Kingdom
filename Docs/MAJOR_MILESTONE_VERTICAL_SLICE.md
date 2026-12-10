@@ -1,58 +1,56 @@
-# Haunted Kingdom — Major Gameplay Milestone
+# Haunted Kingdom — Major Gameplay Vertical Slice
 
-## Milestone outcome
-This milestone connects player movement, stealth and AI sound perception into one coherent gameplay loop. Movement style changes the player's stealth signature; that signature scales emitted footstep stimuli; enemies use visual perception and sound stimuli to investigate or pursue. The existing interaction interface remains the character's active interaction path.
+## Included in the repository
 
-## Player controls
-| Input | Action |
-|---|---|
-| WASD | Move |
-| Mouse | Look |
-| Space | Jump |
-| Left Shift | Sprint |
-| Left Control (hold) | Crouch |
-| E | Interact |
+This milestone connects the C++ gameplay systems and provides an Unreal Editor authoring script for a concrete test level.
 
-The character now owns a stealth component alongside inventory, health and its noise emitter. Sprinting and crouching are mutually exclusive while the relevant input is held.
+### Player loop
+- AHKGameMode selects AHKCharacter as the default pawn.
+- WASD movement, mouse look, jump, sprint, crouch and E interaction are mapped in Config/DefaultInput.ini.
+- Character owns inventory, health, stealth and movement-noise components.
+- Acoustic detectability scales emitted footstep loudness and radius; visual detectability is consumed by enemy sight checks.
 
-## Stealth and sound integration
-- Enemy vision reads the player's visual detectability.
-- Player noise emission scales both stimulus loudness and radius by acoustic detectability.
-- Crouching reduces movement speed and the stealth component's acoustic signature.
-- Sprinting increases movement speed and acoustic signature.
-- Cover and light exposure remain explicit level/Blueprint inputs.
-- This is a gameplay abstraction, not physical acoustics or light-transport simulation.
+### Enemy loop
+- Enemy hearing feeds UHKThreatMemoryComponent.
+- Visual evidence increases suspicion and updates last-known target position.
+- AI controller supports patrol, investigation, search, pursuit and return-to-post.
+- Enemies auto-discover actors tagged HKPatrolPoint when no explicit patrol route is assigned.
+- Squad subsystem shares threat locations and provides navigation-projected tactical positions.
 
-## Existing gameplay foundations
-- Enemy patrol, investigation, search, pursuit and return-to-post states.
-- Squad threat sharing and navigation-projected tactical approach positions.
-- World time and weather simulation with a presentation bridge.
-- Existing character interaction interface, plus a newer generic interaction component/interface for future Blueprint migration.
-- Objective and data-driven quest progress systems.
-- Breakable props, sequence puzzles, dungeon topology, forest placement, bat colony behavior and PCG authoring scripts.
+### Interaction and progression loop
+- Doors and pickups implement the existing interaction interface.
+- AHKSequencePuzzleSwitch submits symbols to a shared ordered puzzle when the player presses E.
+- AHKCheckpointActor invokes the save subsystem to persist player transform, health, inventory, quest progress, time and weather.
+- Quest trigger volumes report objective progress when a registered quest is active.
+- Damage traps and breakable environment actors provide environmental hazards and destructible props.
 
-## Unreal Editor completion steps
-1. Generate project files and build the HauntedKingdomEditor target with Unreal Engine 5.9.
-2. Open the project and resolve all UnrealHeaderTool and compiler errors.
-3. Set the GameMode's default pawn to AHKCharacter or a Blueprint child.
-4. Place a NavMeshBoundsVolume over enemy patrol and investigation areas.
-5. Assign AHKEnemyAIController to enemy pawns and configure patrol points.
-6. Add actors implementing UHKInteractable and configure their prompts and gameplay behavior.
-7. Create and assign PCG graphs, meshes, materials, Niagara systems, sounds and animation assets.
-8. Test controls, perception, interactions, objectives, save/load and streaming in PIE and a packaged Development build.
+### World authoring
+- Scripts/ue_editor/build_vertical_slice_map.py creates /Game/Maps/L_HauntedKingdom_VerticalSlice with a courtyard, castle hall, crypt wing, cover, player start, checkpoint, key-locked gate, three rune switches, enemy patrol markers, trap and NavMesh bounds.
+- The map uses engine basic meshes as greybox placeholders. Replace them with licensed production assets and authored materials before presenting it as final art.
+- Existing PCG scripts author the larger biome and infrastructure graph library separately.
 
-## Acceptance checklist
-- [ ] UE 5.9 opens without missing plugins or modules.
-- [ ] UnrealHeaderTool completes without reflection errors.
+## How to create the test map
+1. Open the project in Unreal Engine 5.9 with the project plugins and Python Editor Script Plugin enabled.
+2. Build the HauntedKingdomEditor target and resolve any UnrealHeaderTool/compiler errors.
+3. In the Editor, run Scripts/ue_editor/build_vertical_slice_map.py using Tools > Execute Python Script.
+4. Open /Game/Maps/L_HauntedKingdom_VerticalSlice if it is not already open.
+5. Build/rebuild navigation for Slice_NavMeshBounds.
+6. Confirm the project's GameMode is AHKGameMode; the default pawn is AHKCharacter.
+7. Press Play. Test movement, stealth, enemy hearing/sight, key pickup, locked gate, rune order, trap and checkpoint save.
+
+## Acceptance gates
+- [x] Source classes exist for player, stealth, noise, hearing, threat memory, enemy AI, squad coordination, doors, pickups, puzzles, checkpoint saving, quest triggers, traps and breakables.
+- [x] Character input mappings are included in project config.
+- [x] Enemy patrol can be configured explicitly or discovered through HKPatrolPoint actor tags.
+- [x] Puzzle switches are connected to the shared sequence puzzle through the E interaction interface.
+- [x] Checkpoint interaction calls the persistent save subsystem.
+- [x] Editor script authors a repeatable greybox gameplay map.
+- [ ] UnrealHeaderTool completes in UE 5.9.
 - [ ] Editor C++ target compiles.
-- [ ] Player can move, sprint, crouch, jump and interact.
-- [ ] Crouching reduces acoustic signature; sprinting increases it.
-- [ ] Enemy vision uses visual detectability; hearing uses stimulus loudness/radius.
-- [ ] Enemy can patrol, investigate a noise, search and pursue a visible player.
-- [ ] Squad response remains stable when actors are destroyed or encounters end.
-- [ ] Breakable props, puzzles, objectives and quest triggers work in a test map.
-- [ ] PCG graphs generate deterministic test regions and clear cleanly.
-- [ ] No runtime errors, ensure failures or unacceptable frame-time spikes.
+- [ ] Editor script executes successfully and saves the map.
+- [ ] NavMesh builds and the enemy patrols in PIE.
+- [ ] Player interactions, puzzle, door, trap and checkpoint pass runtime tests.
+- [ ] Packaged Development build launches and passes a smoke test.
 
-## Honest status
-The repository contains source code and editor-side authoring scripts. This GitHub-side milestone does **not** mean the Unreal project has been compiled or run: this environment does not have Unreal Engine 5.9, its editor, or the target project assets. Source-layout validation cannot certify C++ compilation, Blueprint wiring, animation quality, visual fidelity or runtime performance. The checklist above remains the engine-side completion gate.
+## Verification boundary
+The GitHub-side work completes the source and authoring portion of the milestone. This environment does not have Unreal Engine 5.9, so it cannot run UnrealHeaderTool, compile the module, execute the Editor Python script, build navigation, or launch PIE/packaged builds. The generated map is a functional greybox target, not finished AAA art or production animation.

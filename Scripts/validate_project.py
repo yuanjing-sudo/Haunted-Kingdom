@@ -39,7 +39,7 @@ else:
 REQUIRED = [
     "HKCharacter", "HKPlayerStealthComponent", "HKNoiseEmitterComponent", "HKNoiseSubsystem",
     "HKEnemyAIController", "HKEnemySquadSubsystem", "HKBreakableEnvironmentActor",
-    "HKSequencePuzzleActor", "HKInteractionComponent", "HKObjectiveSubsystem",
+    "HKSequencePuzzleActor", "HKSequencePuzzleSwitch", "HKCheckpointActor", "HKInteractionComponent", "HKObjectiveSubsystem",
     "HKQuestSubsystem", "HKSaveSubsystem", "HKDungeonLayoutGenerator",
     "HKProceduralForest", "HKBatCreature", "HKPCGWorldActor",
     "HKWorldSimulationSubsystem", "HKEncounterDirectorSubsystem",

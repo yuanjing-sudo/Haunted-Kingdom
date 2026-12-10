@@ -8,6 +8,7 @@
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "EngineUtils.h"
 
 AHKEnemyAIController::AHKEnemyAIController() { PrimaryActorTick.bCanEverTick = false; }
 void AHKEnemyAIController::OnPossess(APawn* InPawn)
@@ -20,6 +21,18 @@ void AHKEnemyAIController::OnPossess(APawn* InPawn)
         Enemy->GetThreatMemory()->OnThreatStateChanged.AddDynamic(this, &AHKEnemyAIController::HandleThreatStateChanged);
     if (UWorld* World = GetWorld())
         World->GetTimerManager().SetTimer(BrainTimer, this, &AHKEnemyAIController::BrainUpdate, FMath::Max(0.05f, BrainUpdateInterval), true);
+    if (PatrolRoute.Num() == 0 && GetWorld() && Enemy.IsValid())
+    {
+        TArray<AActor*> TaggedPoints;
+        for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+            if (IsValid(*It) && It->ActorHasTag(TEXT("HKPatrolPoint"))) TaggedPoints.Add(*It);
+        TaggedPoints.Sort([this](const AActor& A, const AActor& B)
+        {
+            return FVector::DistSquared(Enemy->GetActorLocation(), A.GetActorLocation())
+                < FVector::DistSquared(Enemy->GetActorLocation(), B.GetActorLocation());
+        });
+        if (TaggedPoints.Num() > 1) SetPatrolRoute(TaggedPoints, true);
+    }
     StartPatrol();
 }
 void AHKEnemyAIController::OnUnPossess()
