@@ -6,6 +6,11 @@ A cursed kingdom built around a vast haunted castle, surrounded by deep forests,
 
 This project is designed around Unreal Engine's own world-building and rendering systems rather than attempting to replace them with a custom renderer.
 
+
+## Major gameplay milestone
+
+The latest vertical-slice milestone connects player movement, crouch/sprint stealth, sound-stimulus emission and enemy perception. See [the milestone report](Docs/MAJOR_MILESTONE_VERTICAL_SLICE.md) for the controls, integration notes and Unreal Editor acceptance checklist.
+
 ## Native Unreal systems enabled
 
 The project enables these engine plugins in `HauntedKingdom.uproject`:
