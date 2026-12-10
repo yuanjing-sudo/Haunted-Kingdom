@@ -100,6 +100,45 @@ def ensure_bat_habitat_profile():
     return profile
 
 
+def bind_imported_bat_appearance(director):
+    """Bind the first imported skeletal mesh and best-effort named animation clips."""
+    imported_root = "/Game/ThirdParty/Bats/Imported"
+    if not unreal.EditorAssetLibrary.does_directory_exist(imported_root):
+        log("Bat assets are not imported yet; assign appearance assets after running import_bat_assets.py.")
+        return
+    mesh = None
+    clips = {}
+    for object_path in unreal.EditorAssetLibrary.list_assets(imported_root, recursive=True, include_folder=False):
+        asset = unreal.EditorAssetLibrary.load_asset(object_path)
+        if not asset:
+            continue
+        class_name = asset.get_class().get_name()
+        asset_name = asset.get_name().lower()
+        if class_name == "SkeletalMesh" and mesh is None:
+            mesh = asset
+        elif class_name == "AnimSequence":
+            for key, terms in {
+                "hanging_animation": ("hang", "hanging"),
+                "perched_animation": ("perch", "idle"),
+                "takeoff_animation": ("takeoff", "take_off"),
+                "flight_animation": ("fly", "flight"),
+                "landing_animation": ("land", "landing"),
+                "grooming_animation": ("groom",)
+            }.items():
+                if key not in clips and any(term in asset_name for term in terms):
+                    clips[key] = asset
+    if mesh:
+        set_if(director, "bat_skeletal_mesh", mesh)
+        log("Bound imported bat skeletal mesh: " + mesh.get_name())
+    else:
+        log("No imported bat SkeletalMesh found; colony actors will need a mesh assigned.")
+    for key, asset in clips.items():
+        set_if(director, key, asset)
+        log("Bound bat animation {}: {}".format(key, asset.get_name()))
+    if not clips:
+        log("No named bat animation sequences found; assign clips manually if the importer produced them.")
+
+
 def main():
     unreal.EditorAssetLibrary.make_directory("/Game/Maps")
     if unreal.EditorAssetLibrary.does_asset_exist(MAP_PATH):
@@ -232,8 +271,7 @@ def main():
         set_if(colony_director, "random_seed", 1709)
         set_if(colony_director, "habitat_species_id", unreal.Name("Bat"))
         set_if(colony_director, "habitat_biome_id", unreal.Name("TemperateForest"))
-        # Assign a Blueprint subclass with the imported bat skeletal mesh and
-        # animation assets in the Details panel before expecting visible bats.
+        bind_imported_bat_appearance(colony_director)
 
     trap = spawn(unreal.HKDamageTrap, "Crypt_Floor_Trap", (0, -950, 15))
     if trap:

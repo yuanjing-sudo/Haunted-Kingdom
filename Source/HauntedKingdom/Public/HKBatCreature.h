@@ -7,6 +7,7 @@ class USceneComponent;
 class USkeletalMeshComponent;
 class USphereComponent;
 class UAnimationAsset;
+class USkeletalMesh;
 
 UENUM(BlueprintType)
 enum class EHKBatState : uint8
@@ -27,6 +28,9 @@ public:
     void PerchAt(USceneComponent* Support, FVector WorldLocation, FRotator WorldRotation);
     UFUNCTION(BlueprintCallable, Category="Haunted Kingdom|Bats")
     void TakeOffTo(FVector Destination);
+    UFUNCTION(BlueprintCallable,Category="Haunted Kingdom|Bats")
+    void ConfigureAppearance(USkeletalMesh* Mesh,UAnimationAsset* Hanging,UAnimationAsset* Perched,
+        UAnimationAsset* Takeoff,UAnimationAsset* Flying,UAnimationAsset* Landing,UAnimationAsset* Grooming);
     UFUNCTION(BlueprintPure, Category="Haunted Kingdom|Bats")
     EHKBatState GetBatState() const { return State; }
 protected:

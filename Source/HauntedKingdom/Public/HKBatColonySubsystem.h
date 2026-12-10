@@ -6,6 +6,8 @@
 
 class AHKBatCreature;
 class AHKBatRoostActor;
+class USkeletalMesh;
+class UAnimationAsset;
 
 UENUM(BlueprintType)
 enum class EHKBatColonyPhase : uint8
@@ -56,6 +58,9 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Wildlife|Habitat")
     void SetHabitatContext(FName SpeciesId,FName BiomeId);
+    UFUNCTION(BlueprintCallable,Category="Wildlife|Bats")
+    void SetAppearanceAssets(USkeletalMesh* Mesh,UAnimationAsset* Hanging,UAnimationAsset* Perched,
+        UAnimationAsset* Takeoff,UAnimationAsset* Flying,UAnimationAsset* Landing,UAnimationAsset* Grooming);
 
     UFUNCTION(BlueprintCallable, Category="Wildlife|Bats")
     void SetDayProgress(float NormalizedDayProgress);
@@ -90,6 +95,13 @@ protected:
 
     UPROPERTY(EditAnywhere, Category="Wildlife|Bats")
     TSubclassOf<AHKBatCreature> BatClass;
+    UPROPERTY(Transient) TObjectPtr<USkeletalMesh> BatSkeletalMesh;
+    UPROPERTY(Transient) TObjectPtr<UAnimationAsset> HangAnimation;
+    UPROPERTY(Transient) TObjectPtr<UAnimationAsset> PerchAnimation;
+    UPROPERTY(Transient) TObjectPtr<UAnimationAsset> TakeoffAnimation;
+    UPROPERTY(Transient) TObjectPtr<UAnimationAsset> FlightAnimation;
+    UPROPERTY(Transient) TObjectPtr<UAnimationAsset> LandingAnimation;
+    UPROPERTY(Transient) TObjectPtr<UAnimationAsset> GroomAnimation;
 
     UPROPERTY(EditAnywhere, Category="Wildlife|Habitat")
     FName HabitatSpeciesId = TEXT("Bat");

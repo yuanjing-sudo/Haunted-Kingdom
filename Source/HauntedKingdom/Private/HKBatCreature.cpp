@@ -3,6 +3,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/SphereComponent.h"
 #include "Animation/AnimationAsset.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
 
@@ -82,6 +83,25 @@ void AHKBatCreature::PerchAt(USceneComponent* Support, FVector WorldLocation, FR
     SetState(EHKBatState::Perched);
     Play(PerchIdle, true);
     ScheduleGroom();
+}
+void AHKBatCreature::ConfigureAppearance(USkeletalMesh* Mesh,UAnimationAsset* Hanging,UAnimationAsset* Perched,
+    UAnimationAsset* Takeoff,UAnimationAsset* Flying,UAnimationAsset* Landing,UAnimationAsset* Grooming)
+{
+    if(Mesh&&BatMesh)BatMesh->SetSkeletalMesh(Mesh);
+    if(Hanging)HangIdle=Hanging;
+    if(Perched)PerchIdle=Perched;
+    if(Takeoff)TakeOff=Takeoff;
+    if(Flying)FlyLoop=Flying;
+    if(Landing)Land=Landing;
+    if(Grooming)Groom=Grooming;
+    switch(State)
+    {
+        case EHKBatState::Hanging:Play(HangIdle?HangIdle.Get():PerchIdle.Get(),true);break;
+        case EHKBatState::Perched:Play(PerchIdle,true);break;
+        case EHKBatState::TakingOff:Play(TakeOff?TakeOff.Get():FlyLoop.Get(),true);break;
+        case EHKBatState::Flying:Play(FlyLoop,true);break;
+        case EHKBatState::Landing:Play(Land?Land.Get():FlyLoop.Get(),true);break;
+    }
 }
 void AHKBatCreature::TakeOffTo(FVector Target)
 {

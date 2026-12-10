@@ -1,5 +1,7 @@
 #include "HKBatColonySubsystem.h"
 #include "HKBatCreature.h"
+#include "Engine/SkeletalMesh.h"
+#include "Animation/AnimationAsset.h"
 #include "HKBatRoostActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -83,6 +85,22 @@ void UHKBatColonySubsystem::SetHabitatContext(FName SpeciesId,FName BiomeId)
     }
 }
 
+void UHKBatColonySubsystem::SetAppearanceAssets(USkeletalMesh* Mesh,UAnimationAsset* Hanging,UAnimationAsset* Perched,
+    UAnimationAsset* Takeoff,UAnimationAsset* Flying,UAnimationAsset* Landing,UAnimationAsset* Grooming)
+{
+    if(Mesh)BatSkeletalMesh=Mesh;
+    if(Hanging)HangAnimation=Hanging;
+    if(Perched)PerchAnimation=Perched;
+    if(Takeoff)TakeoffAnimation=Takeoff;
+    if(Flying)FlightAnimation=Flying;
+    if(Landing)LandingAnimation=Landing;
+    if(Grooming)GroomAnimation=Grooming;
+    for(FResident& Resident:Residents)
+        if(Resident.Actor.IsValid())
+            Resident.Actor->ConfigureAppearance(BatSkeletalMesh,HangAnimation,PerchAnimation,
+                TakeoffAnimation,FlightAnimation,LandingAnimation,GroomAnimation);
+}
+
 void UHKBatColonySubsystem::SetDayProgress(float NormalizedDayProgress)
 {
     DayProgress=FMath::Fmod(FMath::Max(0.0f,NormalizedDayProgress),1.0f);
@@ -145,6 +163,8 @@ void UHKBatColonySubsystem::AssignRoosts()
                     Chosen->ReleaseSlot(Index,Id);
                     continue;
                 }
+                Bat->ConfigureAppearance(BatSkeletalMesh,HangAnimation,PerchAnimation,
+                    TakeoffAnimation,FlightAnimation,LandingAnimation,GroomAnimation);
                 Bat->HangFrom(Chosen->RoostRoot,SlotTransform.GetLocation(),SlotTransform.Rotator());
                 FResident& Resident=Residents.AddDefaulted_GetRef();
                 Resident.Actor=Bat;

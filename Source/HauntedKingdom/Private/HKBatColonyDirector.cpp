@@ -19,10 +19,12 @@ void AHKBatColonyDirector::ConfigureColonyNow()
     UWorld* World=GetWorld();if(!World)return;
     UHKBatColonySubsystem* Colony=World->GetSubsystem<UHKBatColonySubsystem>();if(!Colony)return;
     Colony->SetHabitatContext(HabitatSpeciesId,HabitatBiomeId);
+    Colony->SetAppearanceAssets(BatSkeletalMesh,HangingAnimation,PerchedAnimation,
+        TakeoffAnimation,FlightAnimation,LandingAnimation,GroomingAnimation);
     if(!CreatureClass)
     {
-        UE_LOG(LogTemp,Warning,TEXT("HK Bat Colony Director %s has no CreatureClass. Assign a Blueprint subclass with a skeletal mesh and animation assets."),*GetName());
-        return;
+        UE_LOG(LogTemp,Warning,TEXT("HK Bat Colony Director %s has no CreatureClass; using native AHKBatCreature. Assign a Blueprint subclass only if custom behavior is required."),*GetName());
+        CreatureClass=AHKBatCreature::StaticClass();
     }
     Colony->ConfigureColony(CreatureClass,DesiredPopulation,RandomSeed);
 }

@@ -53,6 +53,8 @@ required = {
     "Source/HauntedKingdom/Private/HKCastleDrainageOutlet.cpp",
     "Source/HauntedKingdom/Public/HKBatColonyDirector.h",
     "Source/HauntedKingdom/Private/HKBatColonyDirector.cpp",
+    "Source/HauntedKingdom/Public/HKBatCreature.h",
+    "Source/HauntedKingdom/Private/HKBatCreature.cpp",
 }
 for path in sorted(required - files):
     errors.append(f"Required file missing: {path}")
@@ -115,7 +117,7 @@ validate_editor_script("Scripts/ue_editor/build_haunted_kingdom_pcg_advanced.py"
     "PCGGetLandscapeSettings","PCGGetPrimitiveSettings","PCGDifferenceSettings",
     "PCGSubgraphSettings","PCGLandscapeLayerSamplerSettings","LANDSCAPE_LAYER_BY_BIOME","CLUSTER_RECIPES"))
 validate_editor_script("Scripts/ue_editor/build_vertical_slice_map.py", (
-    "L_HauntedKingdom_VerticalSlice","HKSequencePuzzleSwitch","HKCheckpointActor","HKCastleDrainageOutlet","HKWildlifeHabitatRegion","HKBatRoostActor","HKBatColonyDirector","ensure_bat_habitat_profile","DataAssetFactory","HKPatrolPoint","NavMeshBoundsVolume"))
+    "L_HauntedKingdom_VerticalSlice","HKSequencePuzzleSwitch","HKCheckpointActor","HKCastleDrainageOutlet","HKWildlifeHabitatRegion","HKBatRoostActor","HKBatColonyDirector","bind_imported_bat_appearance","ensure_bat_habitat_profile","DataAssetFactory","HKPatrolPoint","NavMeshBoundsVolume"))
 validate_editor_script("Scripts/ue_editor/audit_environment_assets.py", (
     "EditorAssetLibrary","nanite_settings","body_setup","environment_asset_audit.csv"))
 
@@ -172,8 +174,16 @@ try:
     for token in ("EvaluateHabitat","TryAssignRoost","ReportWildlifePopulation","SetHabitatContext"):
         if token not in bats: errors.append(f"Bat colony habitat integration missing {token}.")
     director = fetch(RAW + "Source/HauntedKingdom/Private/HKBatColonyDirector.cpp").decode("utf-8")
-    for token in ("ConfigureColonyNow","CreatureClass","SetHabitatContext"):
+    for token in ("ConfigureColonyNow","CreatureClass","SetHabitatContext","SetAppearanceAssets"):
         if token not in director: errors.append(f"Bat colony level director missing {token}.")
+    colony_header = fetch(RAW + "Source/HauntedKingdom/Public/HKBatColonySubsystem.h").decode("utf-8")
+    colony_source = fetch(RAW + "Source/HauntedKingdom/Private/HKBatColonySubsystem.cpp").decode("utf-8")
+    for token in ("SetAppearanceAssets","BatSkeletalMesh","FlightAnimation","ConfigureAppearance"):
+        if token not in colony_header + colony_source: errors.append(f"Bat appearance pipeline missing {token}.")
+    if "bind_imported_bat_appearance(colony_director)" not in fetch(RAW + "Scripts/ue_editor/build_vertical_slice_map.py").decode("utf-8"):
+        errors.append("Vertical-slice map builder does not bind imported bat appearance assets.")
+    bat_source = fetch(RAW + "Source/HauntedKingdom/Private/HKBatCreature.cpp").decode("utf-8")
+    if "SetSkeletalMesh" not in bat_source: errors.append("Bat creature cannot receive an imported skeletal mesh.")
     castle = fetch(RAW + "Source/HauntedKingdom/Private/HKCastleDrainageOutlet.cpp").decode("utf-8")
     for token in ("DrainSurfaceWater","AddRunoff","PumpStep"):
         if token not in castle: errors.append(f"Castle drainage integration missing {token}.")

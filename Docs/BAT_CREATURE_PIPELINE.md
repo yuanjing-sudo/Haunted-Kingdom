@@ -22,6 +22,7 @@ GreyFrogGames Flying Bat Character lists four animations (fly, sit, expand wings
 4. In Unreal Editor, open the Output Log and execute `Scripts/ue_editor/import_bat_assets.py` with the Python console/Execute Python Script workflow.
 5. Review `/Game/ThirdParty/Bats/Imported`. The importer reports the assets it created; importer support and asset type depend on the installed glTF pipeline.
 6. Check the Tevy skeletal mesh and its fly/hang clips. Check Polyfork's named articulated parts; its GLB may import as a hierarchy of static meshes rather than a skinned skeletal mesh. It is still useful for custom animation/rigging, but is not automatically compatible with `AHKBatCreature`.
+7. Re-run `Scripts/ue_editor/build_vertical_slice_map.py`. The builder searches `/Game/ThirdParty/Bats/Imported`, binds a discovered SkeletalMesh and best-effort animation sequences by clip name to the placed `AHKBatColonyDirector`. It falls back to the native `AHKBatCreature` class, so a Blueprint subclass is optional. Review the Output Log and manually assign any clips the importer named differently.
 7. Do not treat LOD0/1/2 as automatically wired Unreal LODs. They are separately staged GLBs and must be configured as mesh LODs in the editor if the importer does not do so.
 
 ## Limitations and validation
