@@ -59,7 +59,7 @@ The authoring script also creates reusable input-driven subgraphs under `/Game/H
 
 ## Acceptance checklist
 
-- All 15 graphs appear under `/Game/HauntedKingdom/PCG_Advanced`.
+- All 15 biome/infrastructure graphs plus four reusable cluster subgraphs (19 total) appear under `/Game/HauntedKingdom/PCG_Advanced`.
 - Every biome graph has non-zero mesh references in the layers that should be populated.
 - Small test regions show correct ground contact, density, scale and yaw variation.
 - No clutter blocks authored paths, doors, dungeon entrances or boss arenas.
