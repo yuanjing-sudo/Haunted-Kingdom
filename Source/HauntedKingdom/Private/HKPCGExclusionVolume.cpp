@@ -16,6 +16,12 @@ AHKPCGExclusionVolume::AHKPCGExclusionVolume()
     ExclusionBounds->ComponentTags.AddUnique(TEXT("BiomeExclusion"));
 }
 
+void AHKPCGExclusionVolume::OnConstruction(const FTransform& Transform)
+{
+    Super::OnConstruction(Transform);
+    RefreshExclusionTags();
+}
+
 void AHKPCGExclusionVolume::RefreshExclusionTags()
 {
     if (!ExclusionBounds) return;
