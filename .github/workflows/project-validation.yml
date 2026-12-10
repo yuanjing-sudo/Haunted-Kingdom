@@ -20,6 +20,8 @@ jobs:
         with:
           python-version: "3.x"
       - name: Validate repository over HTTPS
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           curl --fail --location --silent --show-error \
             https://raw.githubusercontent.com/yuanjing-sudo/Haunted-Kingdom/${GITHUB_SHA}/Scripts/validate_remote_snapshot.py \

@@ -13,7 +13,10 @@ OWNER_REPO = "yuanjing-sudo/Haunted-Kingdom"
 REF = os.environ.get("GITHUB_SHA", "main")
 API = f"https://api.github.com/repos/{OWNER_REPO}/git/trees/{REF}?recursive=1"
 RAW = f"https://raw.githubusercontent.com/{OWNER_REPO}/{REF}/"
-HEADERS = {"User-Agent": "HauntedKingdom-Project-Validator/1.1"}
+HEADERS = {"User-Agent": "HauntedKingdom-Project-Validator/1.2"}
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN")
+if GITHUB_TOKEN:
+    HEADERS["Authorization"] = f"Bearer {GITHUB_TOKEN}"
 
 def fetch(url: str) -> bytes:
     request = urllib.request.Request(url, headers=HEADERS)
