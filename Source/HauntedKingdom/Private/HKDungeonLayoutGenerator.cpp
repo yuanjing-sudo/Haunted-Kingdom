@@ -7,6 +7,49 @@ AHKDungeonLayoutGenerator::AHKDungeonLayoutGenerator()
     PrimaryActorTick.bCanEverTick = false;
     SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("DungeonLayoutRoot"));
     SetRootComponent(SceneRoot);
+
+    // A complete editable starter topology: branching routes, optional wings and a secret loop.
+    auto AddRoom = [this](FName Id, FVector Location, FVector Extent, FName Type, bool bCritical, bool bSecret = false)
+    {
+        FHKDungeonRoomNode Room;
+        Room.RoomId = Id;
+        Room.Transform = FTransform(FRotator::ZeroRotator, Location);
+        Room.HalfExtent = Extent;
+        Room.RoomType = Type;
+        Room.bIsCriticalPath = bCritical;
+        Room.bIsOptionalSecret = bSecret;
+        Rooms.Add(Room);
+    };
+    auto AddLink = [this](FName A, FName B, bool bLocked = false, FName Key = NAME_None, bool bSecret = false)
+    {
+        FHKDungeonConnection Link;
+        Link.FromRoom = A; Link.ToRoom = B; Link.bLocked = bLocked;
+        Link.RequiredKeyId = Key; Link.bSecretPassage = bSecret;
+        Connections.Add(Link);
+    };
+    AddRoom(TEXT("Entrance"), FVector(0,-4200,0), FVector(900,650,400), TEXT("EntryHall"), true);
+    AddRoom(TEXT("GuardGallery"), FVector(0,-2600,0), FVector(850,600,350), TEXT("Gallery"), true);
+    AddRoom(TEXT("Reliquary"), FVector(-1800,-1800,0), FVector(650,650,350), TEXT("KeyObjective"), false);
+    AddRoom(TEXT("MirrorJunction"), FVector(0,-700,0), FVector(900,850,450), TEXT("PuzzleHub"), true);
+    AddRoom(TEXT("FloodedArchive"), FVector(1900,-1600,-120), FVector(850,700,400), TEXT("Exploration"), false);
+    AddRoom(TEXT("ChapelCrypt"), FVector(0,1100,-100), FVector(1000,850,500), TEXT("Puzzle"), true);
+    AddRoom(TEXT("SpiralDescent"), FVector(0,2900,-650), FVector(650,650,650), TEXT("VerticalTransition"), true);
+    AddRoom(TEXT("BoneVault"), FVector(-1900,2500,-700), FVector(650,700,400), TEXT("SecretReward"), false, true);
+    AddRoom(TEXT("Antechamber"), FVector(0,4500,-850), FVector(900,750,450), TEXT("Checkpoint"), true);
+    AddRoom(TEXT("BossSanctum"), FVector(0,6500,-850), FVector(1500,1300,700), TEXT("BossArena"), true);
+    AddRoom(TEXT("EscapeRoute"), FVector(2200,4500,-850), FVector(700,650,400), TEXT("ExitRoute"), false);
+    AddLink(TEXT("Entrance"),TEXT("GuardGallery"));
+    AddLink(TEXT("GuardGallery"),TEXT("MirrorJunction"));
+    AddLink(TEXT("GuardGallery"),TEXT("Reliquary"),true,TEXT("ReliquaryKey"));
+    AddLink(TEXT("Reliquary"),TEXT("MirrorJunction"));
+    AddLink(TEXT("MirrorJunction"),TEXT("FloodedArchive"));
+    AddLink(TEXT("FloodedArchive"),TEXT("ChapelCrypt"));
+    AddLink(TEXT("MirrorJunction"),TEXT("ChapelCrypt"));
+    AddLink(TEXT("ChapelCrypt"),TEXT("SpiralDescent"),true,TEXT("ChapelSeal"));
+    AddLink(TEXT("SpiralDescent"),TEXT("Antechamber"));
+    AddLink(TEXT("Antechamber"),TEXT("BossSanctum"));
+    AddLink(TEXT("Antechamber"),TEXT("EscapeRoute"));
+    AddLink(TEXT("BoneVault"),TEXT("SpiralDescent"),false,NAME_None,true);
 }
 void AHKDungeonLayoutGenerator::ClearLayout()
 {
