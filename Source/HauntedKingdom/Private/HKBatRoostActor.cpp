@@ -58,6 +58,10 @@ int32 AHKBatRoostActor::GetAvailableSlotCount() const
     for (const FHKRoostSlot& Slot:Slots) if (!Slot.bOccupied) ++Available;
     return Available;
 }
+bool AHKBatRoostActor::IsSlotAvailable(int32 Index) const
+{
+    return Slots.IsValidIndex(Index) && !Slots[Index].bOccupied;
+}
 
 bool AHKBatRoostActor::GetWorldSlot(int32 Index,FTransform& OutTransform) const
 {

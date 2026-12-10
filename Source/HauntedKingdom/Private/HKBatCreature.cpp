@@ -78,7 +78,16 @@ void AHKBatCreature::PerchAt(USceneComponent* Support, FVector WorldLocation, FR
 }
 void AHKBatCreature::TakeOffTo(FVector Target)
 {
-    if (State == EHKBatState::Flying || State == EHKBatState::TakingOff) return;
+    if (State == EHKBatState::Flying || State == EHKBatState::TakingOff || State == EHKBatState::Landing)
+    {
+        Destination = Target;
+        if (State == EHKBatState::Landing)
+        {
+            SetState(EHKBatState::Flying);
+            Play(FlyLoop, true);
+        }
+        return;
+    }
     GetWorldTimerManager().ClearTimer(GroomTimer);
     DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
     RoostSupport.Reset();

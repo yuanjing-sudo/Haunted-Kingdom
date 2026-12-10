@@ -88,6 +88,12 @@ protected:
     UPROPERTY(EditAnywhere, Category="Wildlife|Bats")
     TSubclassOf<AHKBatCreature> BatClass;
 
+    UPROPERTY(EditAnywhere, Category="Wildlife|Habitat")
+    FName HabitatSpeciesId = TEXT("Bat");
+
+    UPROPERTY(EditAnywhere, Category="Wildlife|Habitat")
+    FName HabitatBiomeId = TEXT("CastleForest");
+
 private:
     struct FResident
     {
@@ -117,6 +123,7 @@ private:
     void ReleaseNextBat();
     void BeginReturn();
     void ReturnResidents();
+    bool TryAssignRoost(FResident& Resident);
     void SetPhase(EHKBatColonyPhase NewPhase);
     FVector ChooseForageTarget(const AHKBatCreature* Bat) const;
     FVector ChooseEscapeTarget(const AHKBatCreature* Bat,const FVector& Direction,float Strength) const;

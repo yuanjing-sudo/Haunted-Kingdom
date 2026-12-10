@@ -160,6 +160,14 @@ def main():
         set_if(enemy, "ai_controller_class", unreal.HKEnemyAIController)
         set_if(enemy, "auto_possess_ai", unreal.AutoPossessAI.PLACED_IN_WORLD_OR_SPAWNED)
 
+    drainage = spawn(unreal.HKCastleDrainageOutlet, "Crypt_Sump_Drainage", (0, -1510, 20))
+    if drainage:
+        set_if(drainage, "capture_radius_cm", 720.0)
+        set_if(drainage, "pump_rate_per_step", 0.04)
+        set_if(drainage, "redirect_fraction", 0.95)
+        set_if(drainage, "outlet_offset", unreal.Vector(950, 0, -180))
+        set_if(drainage, "outlet_direction", unreal.Vector(1, 0, 0))
+
     trap = spawn(unreal.HKDamageTrap, "Crypt_Floor_Trap", (0, -950, 15))
     if trap:
         set_if(trap, "damage", 15.0)

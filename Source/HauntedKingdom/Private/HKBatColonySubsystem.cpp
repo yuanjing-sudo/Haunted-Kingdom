@@ -4,6 +4,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "TimerManager.h"
+#include "HKWorldSimulationSubsystem.h"
+#include "HKWildlifeHabitatSubsystem.h"
 
 void UHKBatColonySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -160,6 +162,10 @@ void UHKBatColonySubsystem::SimulationStep()
 {
     if (!GetWorld()) return;
     PruneInvalidResidents();
+    if (const UHKWorldSimulationSubsystem* WorldSimulation = GetWorld()->GetSubsystem<UHKWorldSimulationSubsystem>())
+        DayProgress = static_cast<float>(WorldSimulation->GetSnapshot().WorldHours / 24.0);
+    if (UHKWorldSimulationSubsystem* WorldSimulation = GetWorld()->GetSubsystem<UHKWorldSimulationSubsystem>())
+        WorldSimulation->ReportWildlifePopulation(HabitatBiomeId, Residents.Num());
     PhaseElapsed+=SimulationInterval;
     if (IsNight())
     {
@@ -227,7 +233,21 @@ FVector UHKBatColonySubsystem::ChooseForageTarget(const AHKBatCreature* Bat) con
     const float Angle=Random.FRandRange(0.0f,2.0f*PI);
     const float Radius=FMath::Sqrt(Random.FRand())*ForageRadius;
     const float Height=Random.FRandRange(180.0f,850.0f);
-    return Origin+FVector(FMath::Cos(Angle)*Radius,FMath::Sin(Angle)*Radius,Height);
+    FVector Best=Origin+FVector(FMath::Cos(Angle)*Radius,FMath::Sin(Angle)*Radius,Height);
+    float BestScore=-1.0f;
+    if(const UHKWildlifeHabitatSubsystem* Habitat=GetWorld()?GetWorld()->GetSubsystem<UHKWildlifeHabitatSubsystem>():nullptr)
+    {
+        for(int32 CandidateIndex=0;CandidateIndex<10;++CandidateIndex)
+        {
+            const float CandidateAngle=Random.FRandRange(0.0f,2.0f*PI);
+            const float CandidateRadius=FMath::Sqrt(Random.FRand())*ForageRadius;
+            const FVector Candidate=Origin+FVector(FMath::Cos(CandidateAngle)*CandidateRadius,
+                FMath::Sin(CandidateAngle)*CandidateRadius,Random.FRandRange(180.0f,850.0f));
+            const FHKWildlifeHabitatSample Sample=Habitat->EvaluateHabitat(Candidate,HabitatSpeciesId);
+            if(Sample.bHasData&&Sample.Suitability>BestScore){BestScore=Sample.Suitability;Best=Candidate;}
+        }
+    }
+    return Best;
 }
 
 FVector UHKBatColonySubsystem::ChooseEscapeTarget(const AHKBatCreature* Bat,const FVector& Direction,float Strength) const
@@ -250,6 +270,8 @@ void UHKBatColonySubsystem::ScareRoost(AHKBatRoostActor* Roost,FVector EscapeDir
         Resident.Roost.Reset();
         Resident.Slot=INDEX_NONE;
     }
+    if (UHKWildlifeHabitatSubsystem* Habitat=GetWorld()?GetWorld()->GetSubsystem<UHKWildlifeHabitatSubsystem>():nullptr)
+        Habitat->ReportDisturbance(Roost->GetActorLocation(),FMath::Clamp(Strength*0.12f,0.0f,0.35f));
     if (Phase==EHKBatColonyPhase::Roosting||Phase==EHKBatColonyPhase::Settling)
         SetPhase(EHKBatColonyPhase::Foraging);
 }
@@ -260,7 +282,8 @@ void UHKBatColonySubsystem::BeginReturn()
     if (GetWorld()) GetWorld()->GetTimerManager().ClearTimer(DepartureTimer);
     for (FResident& Resident:Residents)
     {
-        if (!Resident.Actor.IsValid()||!Resident.bInFlight) continue;
+        if (!Resident.Actor.IsValid() || !Resident.bInFlight) continue;
+        if (!Resident.Roost.IsValid() || Resident.Slot == INDEX_NONE) TryAssignRoost(Resident);
         if (Resident.Roost.IsValid())
         {
             FTransform SlotTransform;
@@ -270,13 +293,46 @@ void UHKBatColonySubsystem::BeginReturn()
     }
 }
 
+bool UHKBatColonySubsystem::TryAssignRoost(FResident& Resident)
+{
+    if (!Resident.Actor.IsValid() || !GetWorld()) return false;
+    AHKBatRoostActor* BestRoost = nullptr;
+    int32 BestSlot = INDEX_NONE;
+    float BestDistance = TNumericLimits<float>::Max();
+    for (const TWeakObjectPtr<AHKBatRoostActor>& Candidate : Roosts)
+    {
+        AHKBatRoostActor* Roost = Candidate.Get();
+        if (!IsValid(Roost) || Roost->GetAvailableSlotCount() <= 0) continue;
+        for (int32 Slot = 0; Slot < Roost->GetSlotCount(); ++Slot)
+        {
+            FTransform Transform;
+            if (!Roost->IsSlotAvailable(Slot) || !Roost->GetWorldSlot(Slot, Transform)) continue;
+            const float Distance = FVector::DistSquared(Resident.Actor->GetActorLocation(), Transform.GetLocation());
+            if (Distance < BestDistance)
+            {
+                BestDistance = Distance;
+                BestRoost = Roost;
+                BestSlot = Slot;
+            }
+        }
+    }
+    if (!BestRoost || BestSlot == INDEX_NONE || !BestRoost->ReserveSlot(BestSlot, Resident.StableId))
+        return false;
+    Resident.Roost = BestRoost;
+    Resident.Slot = BestSlot;
+    return true;
+}
+
 void UHKBatColonySubsystem::ReturnResidents()
 {
     int32 StillReturning=0;
     for (FResident& Resident:Residents)
     {
         if (!Resident.Actor.IsValid()||!Resident.bInFlight) continue;
-        if (!Resident.Roost.IsValid()||Resident.Slot==INDEX_NONE) continue;
+        if (!Resident.Roost.IsValid()||Resident.Slot==INDEX_NONE)
+        {
+            if (!TryAssignRoost(Resident)){++StillReturning;continue;}
+        }
         FTransform SlotTransform;
         if (!Resident.Roost->GetWorldSlot(Resident.Slot,SlotTransform)) continue;
         if (FVector::DistSquared(Resident.Actor->GetActorLocation(),SlotTransform.GetLocation())<150.0f*150.0f)

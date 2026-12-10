@@ -9,6 +9,9 @@
 #include "PhysicsEngine/BodyInstance.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "TimerManager.h"
+#include "HKWindFieldSubsystem.h"
+#include "HKForestEcologySubsystem.h"
+#include "HKHydrologySubsystem.h"
 
 namespace HKTreePhysics
 {
@@ -150,13 +153,25 @@ void AHKInteractiveTree::ApplyWindForces(float DeltaSeconds)
     UPrimitiveComponent* Body = GetActivePhysicsComponent();
     if (!IsValid(Body) || !Body->IsSimulatingPhysics()) return;
 
-    const float Time = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
-    const float SlowGust = 0.5f + 0.5f * FMath::Sin(Time * 2.0f * PI * GustFrequencyHz);
-    const float Turbulence = 0.5f + 0.5f * FMath::Sin(Time * 2.0f * PI * GustFrequencyHz * 2.73f + GetUniqueID() * 0.013f);
-    const float WindSpeed = FMath::Max(0.0f, BaseWindSpeedMps + GustAmplitudeMps * SlowGust * (0.55f + 0.45f * Turbulence));
+    float WindSpeed = BaseWindSpeedMps;
+    FVector Direction = PrevailingWindDirection.GetSafeNormal();
+    if (const UHKWindFieldSubsystem* Wind = GetWorld() ? GetWorld()->GetSubsystem<UHKWindFieldSubsystem>() : nullptr)
+    {
+        const FVector CrownPosition = GetActorLocation() + FVector::UpVector * GetComponentsBoundingBox(true).GetExtent().Z;
+        const FHKWindSample Sample = Wind->SampleWindAt(CrownPosition);
+        WindSpeed = (Sample.SpeedCmPerSecond / HKTreePhysics::CmPerMetre) *
+            (1.0f + FMath::Clamp(Sample.Gust, 0.0f, 1.0f) * 0.85f);
+        Direction = Sample.Direction.GetSafeNormal(Direction);
+    }
+    else
+    {
+        const float Time = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
+        const float SlowGust = 0.5f + 0.5f * FMath::Sin(Time * 2.0f * PI * GustFrequencyHz);
+        const float Turbulence = 0.5f + 0.5f * FMath::Sin(Time * 2.0f * PI * GustFrequencyHz * 2.73f + GetUniqueID() * 0.013f);
+        WindSpeed = FMath::Max(0.0f, BaseWindSpeedMps + GustAmplitudeMps * SlowGust * (0.55f + 0.45f * Turbulence));
+    }
     const float ForceNewtons = 0.5f * HKTreePhysics::AirDensityKgPerM3 * DragCoefficient *
         CrownProjectedAreaM2 * WindSpeed * WindSpeed * WindExposure;
-    const FVector Direction = PrevailingWindDirection.GetSafeNormal();
     if (Direction.IsNearlyZero()) return;
 
     const FVector Force = Direction * ForceNewtons * HKTreePhysics::NewtownToUnrealForce;
@@ -247,6 +262,14 @@ void AHKInteractiveTree::BreakRootAndFall(float ImpactImpulseNs, const FVector& 
         Trunk->WakeAllRigidBodies();
     }
 
+    if (GetWorld())
+    {
+        const float Disturbance = FMath::Clamp(ImpactImpulseNs / FMath::Max(1.0f, FallThresholdImpulseNs * 2.5f), 0.15f, 1.0f);
+        if (UHKForestEcologySubsystem* Ecology = GetWorld()->GetSubsystem<UHKForestEcologySubsystem>())
+            Ecology->ApplyDisturbance(Point, 650.0f, Disturbance, 0.8f);
+        if (UHKHydrologySubsystem* Hydrology = GetWorld()->GetSubsystem<UHKHydrologySubsystem>())
+            Hydrology->ApplyCompaction(Point, 480.0f, Disturbance * 0.65f);
+    }
     if (bAllowRegrowth && RegrowthDelay > 0.0f && GetWorld())
         GetWorldTimerManager().SetTimer(RegrowthTimer, this, &AHKInteractiveTree::RegrowTree, RegrowthDelay, false);
 }

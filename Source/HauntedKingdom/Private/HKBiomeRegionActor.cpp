@@ -7,6 +7,7 @@
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
 #include "HKBiomeDefinition.h"
+#include "HKWorldSimulationSubsystem.h"
 
 AHKBiomeRegionActor::AHKBiomeRegionActor()
 {
@@ -39,10 +40,16 @@ void AHKBiomeRegionActor::OnConstruction(const FTransform& Transform)
 void AHKBiomeRegionActor::BeginPlay()
 {
     Super::BeginPlay();
-    if (BiomeDefinition && BiomeDefinition->bGenerateAtRuntime)
+    if (BiomeDefinition)
     {
-        GenerateBiome();
+        if (UHKWorldSimulationSubsystem* Simulation = GetWorld() ? GetWorld()->GetSubsystem<UHKWorldSimulationSubsystem>() : nullptr)
+        {
+            FHKBiomeEcologyState Existing;
+            if (!Simulation->GetBiomeState(BiomeDefinition->BiomeId, Existing))
+                Simulation->RegisterBiome(BiomeDefinition->BiomeId, 0.52f, 0.0f);
+        }
     }
+    if (BiomeDefinition && BiomeDefinition->bGenerateAtRuntime) GenerateBiome();
 }
 
 void AHKBiomeRegionActor::ApplyBiomeConfiguration()

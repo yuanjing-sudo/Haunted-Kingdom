@@ -46,6 +46,9 @@ public:
     int32 GetSlotCount() const { return Slots.Num(); }
 
     UFUNCTION(BlueprintPure, Category="Wildlife|Roost")
+    bool IsSlotAvailable(int32 Index) const;
+
+    UFUNCTION(BlueprintPure, Category="Wildlife|Roost")
     bool GetWorldSlot(int32 Index, FTransform& OutTransform) const;
 
     UFUNCTION(BlueprintCallable, Category="Wildlife|Roost")

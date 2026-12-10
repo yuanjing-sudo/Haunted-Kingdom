@@ -41,6 +41,16 @@ required = {
     "Source/HauntedKingdom/Public/HKForestEcologySubsystem.h",
     "Source/HauntedKingdom/Private/HKForestEcologySubsystem.cpp",
     "Docs/FOREST_ECOLOGY_SIMULATION.md",
+    "Source/HauntedKingdom/Public/HKHydrologySubsystem.h",
+    "Source/HauntedKingdom/Private/HKHydrologySubsystem.cpp",
+    "Source/HauntedKingdom/Public/HKWildlifeHabitatProfile.h",
+    "Source/HauntedKingdom/Private/HKWildlifeHabitatProfile.cpp",
+    "Source/HauntedKingdom/Public/HKWildlifeHabitatRegion.h",
+    "Source/HauntedKingdom/Private/HKWildlifeHabitatRegion.cpp",
+    "Source/HauntedKingdom/Public/HKWildlifeHabitatSubsystem.h",
+    "Source/HauntedKingdom/Private/HKWildlifeHabitatSubsystem.cpp",
+    "Source/HauntedKingdom/Public/HKCastleDrainageOutlet.h",
+    "Source/HauntedKingdom/Private/HKCastleDrainageOutlet.cpp",
 }
 for path in sorted(required - files):
     errors.append(f"Required file missing: {path}")
@@ -103,12 +113,14 @@ validate_editor_script("Scripts/ue_editor/build_haunted_kingdom_pcg_advanced.py"
     "PCGGetLandscapeSettings","PCGGetPrimitiveSettings","PCGDifferenceSettings",
     "PCGSubgraphSettings","PCGLandscapeLayerSamplerSettings","LANDSCAPE_LAYER_BY_BIOME","CLUSTER_RECIPES"))
 validate_editor_script("Scripts/ue_editor/build_vertical_slice_map.py", (
-    "L_HauntedKingdom_VerticalSlice","HKSequencePuzzleSwitch","HKCheckpointActor","HKPatrolPoint","NavMeshBoundsVolume"))
+    "L_HauntedKingdom_VerticalSlice","HKSequencePuzzleSwitch","HKCheckpointActor","HKCastleDrainageOutlet","HKPatrolPoint","NavMeshBoundsVolume"))
 validate_editor_script("Scripts/ue_editor/audit_environment_assets.py", (
     "EditorAssetLibrary","nanite_settings","body_setup","environment_asset_audit.csv"))
 
 for path in ("Docs/PRODUCTION_ENVIRONMENT_QUALITY_SYSTEM.md","Config/DefaultScalability.ini",
-             "Docs/FOREST_ECOLOGY_SIMULATION.md", "Source/HauntedKingdom/Private/Tests/HKForestEcologyTests.cpp"):
+             "Docs/FOREST_ECOLOGY_SIMULATION.md", "Docs/LIVING_WORLD_INTERACTION_SYSTEMS.md",
+             "Source/HauntedKingdom/Private/Tests/HKForestEcologyTests.cpp",
+             "Source/HauntedKingdom/Private/Tests/HKLivingWorldTests.cpp"):
     if path not in files: errors.append(f"Required production document/config missing: {path}")
 
 try:
@@ -130,9 +142,35 @@ try:
     if "SetTargetComponent" not in wind_response: errors.append("Wind response component cannot be assigned to generated foliage.")
     for token in ("HK_WindDirection","HK_WindStrength","HK_WindGust","HK_WindTurbulence","HK_WindTime"):
         if token not in wind_response: errors.append(f"Wind response parameter missing: {token}")
+    hydrology = fetch(RAW + "Source/HauntedKingdom/Private/HKHydrologySubsystem.cpp").decode("utf-8")
+    for token in ("SampleAt","ApplyCompaction","DrainSurfaceWater","SimulateCell","GetWeatherRainRate"):
+        if token not in hydrology: errors.append(f"Hydrology subsystem missing {token}.")
+    habitat = fetch(RAW + "Source/HauntedKingdom/Private/HKWildlifeHabitatSubsystem.cpp").decode("utf-8")
+    for token in ("EvaluateHabitat","UHKHydrologySubsystem","UHKForestEcologySubsystem","AddBiomePressure"):
+        if token not in habitat: errors.append(f"Wildlife habitat integration missing {token}.")
+    tree = fetch(RAW + "Source/HauntedKingdom/Private/HKInteractiveTree.cpp").decode("utf-8")
+    for token in ("UHKWindFieldSubsystem","SampleWindAt","ApplyDisturbance","ApplyCompaction"):
+        if token not in tree: errors.append(f"Interactive tree environmental integration missing {token}.")
+    bats = fetch(RAW + "Source/HauntedKingdom/Private/HKBatColonySubsystem.cpp").decode("utf-8")
+    for token in ("EvaluateHabitat","TryAssignRoost","ReportWildlifePopulation"):
+        if token not in bats: errors.append(f"Bat colony habitat integration missing {token}.")
+    castle = fetch(RAW + "Source/HauntedKingdom/Private/HKCastleDrainageOutlet.cpp").decode("utf-8")
+    for token in ("DrainSurfaceWater","AddRunoff","PumpStep"):
+        if token not in castle: errors.append(f"Castle drainage integration missing {token}.")
+    roost = fetch(RAW + "Source/HauntedKingdom/Private/HKBatRoostActor.cpp").decode("utf-8")
+    if "IsSlotAvailable" not in roost: errors.append("Bat roost does not expose safe slot availability checks.")
+    if "IsSlotAvailable(Slot)" not in bats: errors.append("Bat colony does not skip already reserved roost slots.")
+    biome_actor = fetch(RAW + "Source/HauntedKingdom/Private/HKBiomeRegionActor.cpp").decode("utf-8")
+    if "RegisterBiome" not in biome_actor: errors.append("PCG biome regions are not connected to world simulation.")
+    initializer = ecology[ecology.find("void UHKForestEcologySubsystem::InitializeCell"):ecology.find("FHKForestSiteSample UHKForestEcologySubsystem::BuildSample")]
+    if "float EffectiveMoisture" not in initializer or "float EffectiveColdStress" not in initializer:
+        errors.append("Forest ecology initialization references climate variables before declaration.")
     tests = fetch(RAW + "Source/HauntedKingdom/Private/Tests/HKForestEcologyTests.cpp").decode("utf-8")
     for token in ("ClimateSuitability","WindStability","IMPLEMENT_SIMPLE_AUTOMATION_TEST"):
         if token not in tests: errors.append(f"Forest ecology automation test missing: {token}")
+    living_tests = fetch(RAW + "Source/HauntedKingdom/Private/Tests/HKLivingWorldTests.cpp").decode("utf-8")
+    if "Suitable habitat outranks severely degraded habitat" not in living_tests:
+        errors.append("Wildlife habitat quality automation test is missing its degradation comparison.")
 except Exception as exc: errors.append(f"Ecology integration validation failed: {exc}")
 
 if errors:
