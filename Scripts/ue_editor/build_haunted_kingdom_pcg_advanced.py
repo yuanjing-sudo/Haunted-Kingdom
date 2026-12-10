@@ -92,14 +92,22 @@ def safe_set(obj, prop, value):
         return False
 
 def pin_name(node, direction, fallback):
+    """Resolve a requested pin by label; fall back to the first available pin."""
     try:
         pins = node.get_editor_property(direction)
-        if pins:
-            label = pins[0].get_editor_property("label")
-            return str(label) if label else fallback
+        wanted = str(fallback).lower()
+        labels = []
+        for pin in pins:
+            try:
+                label = str(pin.get_editor_property("label"))
+                labels.append(label)
+                if label.lower() == wanted or wanted in label.lower():
+                    return label
+            except Exception:
+                continue
+        return labels[0] if labels else fallback
     except Exception:
-        pass
-    return fallback
+        return fallback
 
 def connect(graph, source, target, source_pin="Out", target_pin="In"):
     graph.add_edge(source, pin_name(source, "output_pins", source_pin),
