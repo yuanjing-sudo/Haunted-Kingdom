@@ -34,6 +34,16 @@ else:
         if module not in build_text:
             errors.append(f"Required Unreal module dependency missing: {module}")
 
+required_sources = [
+    "Source/HauntedKingdom/Public/HKInteractiveTree.h",
+    "Source/HauntedKingdom/Private/HKInteractiveTree.cpp",
+    "Source/HauntedKingdom/Public/HKDungeonLayoutGenerator.h",
+    "Source/HauntedKingdom/Private/HKDungeonLayoutGenerator.cpp",
+]
+for relative in required_sources:
+    if not (ROOT / relative).is_file():
+        errors.append(f"Required gameplay source missing: {relative}")
+
 for header in (ROOT / "Source/HauntedKingdom/Public").glob("*.h"):
     source = header.read_text(encoding="utf-8")
     generated = re.search(r'#include\s+"([^"]+\.generated\.h)"', source)
