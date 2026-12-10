@@ -30,6 +30,10 @@ required = {
     "HauntedKingdom.uproject",
     "Source/HauntedKingdom/HauntedKingdom.Build.cs",
     "Scripts/asset_register_template.csv",
+    "Source/HauntedKingdom/Public/HKPCGExclusionVolume.h",
+    "Source/HauntedKingdom/Private/HKPCGExclusionVolume.cpp",
+    "Scripts/ue_editor/build_haunted_kingdom_pcg_advanced.py",
+    "Docs/ADVANCED_PCG_WORLD_GENERATION.md",
 }
 for path in sorted(required - files):
     errors.append(f"Required file missing: {path}")
@@ -95,6 +99,27 @@ try:
             errors.append(f"Asset register line {index}: licence is missing.")
 except Exception as exc:
     errors.append(f"Unable to validate asset register: {exc}")
+
+
+# Validate the editor-side PCG authoring script syntactically without importing
+# Unreal Python modules (which are only available inside the UE Editor).
+try:
+    import ast
+    advanced_pcg = fetch(RAW + "Scripts/ue_editor/build_haunted_kingdom_pcg_advanced.py").decode("utf-8")
+    ast.parse(advanced_pcg, filename="build_haunted_kingdom_pcg_advanced.py")
+    for required_token in (
+        "PCGGetLandscapeSettings",
+        "PCGGetPrimitiveSettings",
+        "PCGDifferenceSettings",
+        "PCGSubgraphSettings",
+        "PCGLandscapeLayerSamplerSettings",
+        "LANDSCAPE_LAYER_BY_BIOME",
+        "CLUSTER_RECIPES",
+    ):
+        if required_token not in advanced_pcg:
+            errors.append(f"Advanced PCG script missing required integration token: {required_token}")
+except Exception as exc:
+    errors.append(f"Advanced PCG script syntax/integration validation failed: {exc}")
 
 if errors:
     print("Remote repository validation FAILED:")
