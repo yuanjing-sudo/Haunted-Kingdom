@@ -1,6 +1,6 @@
 #include "HKProceduralForest.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
-#include "Engine/World.h"
+#include "Engine/World.h"\n#include "Components/SplineComponent.h"
 
 AHKProceduralForest::AHKProceduralForest()
 {
@@ -12,7 +12,7 @@ AHKProceduralForest::AHKProceduralForest()
  Rocks=CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("RockInstances"));
  Rocks->SetupAttachment(SceneRoot);
  Pumpkins=CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("PumpkinInstances"));
- Pumpkins->SetupAttachment(SceneRoot);
+ Pumpkins->SetupAttachment(SceneRoot);\n NavigationTrail=CreateDefaultSubobject<USplineComponent>(TEXT("NavigationTrail"));\n NavigationTrail->SetupAttachment(SceneRoot);\n NavigationTrail->SetMobility(EComponentMobility::Static);
  Trees->SetMobility(EComponentMobility::Static);
  Rocks->SetMobility(EComponentMobility::Static);
  Pumpkins->SetMobility(EComponentMobility::Static);
@@ -26,7 +26,7 @@ void AHKProceduralForest::ClearForest()
 void AHKProceduralForest::GenerateForest()
 {
  ClearForest();
- Trees->SetStaticMesh(TreeMesh);
+ Trees->SetStaticMesh(TreeMesh);\n Trees->SetCollisionEnabled(bEnableTreeCollision?ECollisionEnabled::QueryAndPhysics:ECollisionEnabled::NoCollision);\n Trees->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);\n Trees->SetCanEverAffectNavigation(bTreesBlockNavigation);\n Rocks->SetCollisionEnabled(bEnableTreeCollision?ECollisionEnabled::QueryAndPhysics:ECollisionEnabled::NoCollision);\n Pumpkins->SetCollisionEnabled(ECollisionEnabled::NoCollision);
  Rocks->SetStaticMesh(RockMesh);
  Pumpkins->SetStaticMesh(PumpkinMesh);
  if(!TreeMesh) UE_LOG(LogTemp,Warning,TEXT("HK Forest: assign a tree mesh before generating."));
@@ -34,14 +34,14 @@ void AHKProceduralForest::GenerateForest()
  const FVector Origin=GetActorLocation();
  FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(HKForestGround),true,this);
  const float MinimumNormalZ=FMath::Cos(FMath::DegreesToRadians(MaxSlopeDegrees));
- int32 TreeCount=0,RockCount=0,PumpkinCount=0;
+ int32 TreeCount=0,RockCount=0,PumpkinCount=0;\n const float CellSize=FMath::Max(100.0f,MinimumTreeSpacing);\n TMap<FIntPoint,TArray<FVector>> OccupiedCells;
  for(int32 Index=0;Index<InstanceCount;++Index)
  {
   const float Angle=Random.FRandRange(0.0f,2.0f*PI);
   const float Distance=FMath::Sqrt(Random.FRand())*Radius;
   const FVector2D Offset(FMath::Cos(Angle)*Distance,FMath::Sin(Angle)*Distance);
   if(Offset.Size()<ClearRadius) continue;
-  FVector Position=Origin+FVector(Offset.X,Offset.Y,0.0f);
+  FVector Position=Origin+FVector(Offset.X,Offset.Y,0.0f);\n  if(bRespectNavigationTrail&&NavigationTrail&&NavigationTrail->GetNumberOfSplinePoints()>1)\n  {\n   const float Key=NavigationTrail->FindInputKeyClosestToWorldLocation(Position);\n   const FVector TrailPoint=NavigationTrail->GetLocationAtSplineInputKey(Key,ESplineCoordinateSpace::World);\n   if(FVector::Dist2D(Position,TrailPoint)<NavigationClearanceRadius) continue;\n  }
   FVector GroundNormal=FVector::UpVector;
   if(bProjectToGround)
   {
@@ -53,7 +53,7 @@ void AHKProceduralForest::GenerateForest()
    Position=GroundHit.ImpactPoint;
    GroundNormal=GroundHit.ImpactNormal;
   }
-  const float Scale=Random.FRandRange(MinScale,MaxScale);
+  const FIntPoint Cell(FMath::FloorToInt(Position.X/CellSize),FMath::FloorToInt(Position.Y/CellSize));\n  bool bTooClose=false;\n  if(MinimumTreeSpacing>0.0f)\n  {\n   for(int32 Y=-1;Y<=1&&!bTooClose;++Y) for(int32 X=-1;X<=1&&!bTooClose;++X)\n   {\n    const TArray<FVector>* Neighbours=OccupiedCells.Find(Cell+FIntPoint(X,Y));\n    if(Neighbours) for(const FVector& Existing:*Neighbours) if(FVector::DistSquared2D(Position,Existing)<FMath::Square(MinimumTreeSpacing)){bTooClose=true;break;}\n   }\n  }\n  if(bTooClose) continue;\n  OccupiedCells.FindOrAdd(Cell).Add(Position);\n  const float Scale=Random.FRandRange(MinScale,MaxScale);
   const float Yaw=FMath::DegreesToRadians(Random.FRandRange(0.0f,360.0f));
   const FQuat AlignToGround=FQuat::FindBetweenNormals(FVector::UpVector,GroundNormal);
   const FQuat RandomYaw(FVector::UpVector,Yaw);
