@@ -171,3 +171,8 @@ Interactive hero trees now support a skeletal-mesh/Physics-Asset path with an an
 ## Bat creatures and animated roosting wildlife
 
 `AHKBatCreature` provides hanging, perched, takeoff, flight and landing states with configurable skeletal animation clips and basic flight steering. A pinned CC0 animated bat GLB can be acquired using the **Acquire bat creature assets** GitHub Actions workflow; the binary is staged under `Content/ThirdParty/Bats/Source` after the workflow succeeds. The actor needs an imported skeletal mesh and assigned animation assets to display wing flapping, upside-down hanging, grooming and landing. See [Docs/BAT_CREATURE_PIPELINE.md](Docs/BAT_CREATURE_PIPELINE.md).
+
+
+## Bat model source assets
+
+The bat asset acquisition workflow has successfully downloaded and committed four GLB source files: Tevy Bat LOD0/LOD1/LOD2 (CC0) and Polyfork Pale-Eyed Crypt Bat (publisher's stated commercial-use terms; CC BY 4.0 applies when redistributing the mesh). See `Content/ThirdParty/Bats/Source/asset_manifest.json` for hashes and provenance. Run `Scripts/ue_editor/import_bat_assets.py` inside Unreal Editor 5.9 with a compatible glTF/Interchange importer enabled to create editor assets under `/Game/ThirdParty/Bats/Imported`. This editor import has not been run or verified in this environment. The GreyFrogGames Flying Bat Character pack is listed in the documentation but is not included; it must be obtained through its publisher's itch.io download flow.
