@@ -1,4 +1,6 @@
 #include "HKProceduralForest.h"
+#include "HKForestEcologySubsystem.h"
+#include "HKWindResponseComponent.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Engine/World.h"
 #include "Components/SplineComponent.h"
@@ -41,11 +43,12 @@ void AHKProceduralForest::GenerateForest()
  Rocks->SetStaticMesh(RockMesh);
  Pumpkins->SetStaticMesh(PumpkinMesh);
  if(!TreeMesh) UE_LOG(LogTemp,Warning,TEXT("HK Forest: assign a tree mesh before generating."));
+ UHKForestEcologySubsystem* Ecology = bUseEcologySimulation && GetWorld() ? GetWorld()->GetSubsystem<UHKForestEcologySubsystem>() : nullptr;
  FRandomStream Random(Seed);
  const FVector Origin=GetActorLocation();
  FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(HKForestGround),true,this);
  const float MinimumNormalZ=FMath::Cos(FMath::DegreesToRadians(MaxSlopeDegrees));
- int32 TreeCount=0,RockCount=0,PumpkinCount=0;
+ int32 TreeCount=0,RockCount=0,PumpkinCount=0,EcologyRejected=0;
  const float CellSize=FMath::Max(100.0f,MinimumTreeSpacing);
  TMap<FIntPoint,TArray<FVector>> OccupiedCells;
  for(int32 Index=0;Index<InstanceCount;++Index)
@@ -72,6 +75,16 @@ void AHKProceduralForest::GenerateForest()
    Position=GroundHit.ImpactPoint;
    GroundNormal=GroundHit.ImpactNormal;
   }
+  float EcologyScale=1.0f;
+  if(Ecology)
+  {
+   const FHKForestSiteSample Site=Ecology->EvaluateSite(Position);
+   if(Site.bHasEcologyData)
+   {
+    if(Site.Suitability<MinimumEcologySuitability){++EcologyRejected;continue;}
+    EcologyScale=Site.VegetationScale;
+   }
+  }
   const FIntPoint Cell(FMath::FloorToInt(Position.X/CellSize),FMath::FloorToInt(Position.Y/CellSize));
   bool bTooClose=false;
   if(MinimumTreeSpacing>0.0f)
@@ -84,7 +97,7 @@ void AHKProceduralForest::GenerateForest()
   }
   if(bTooClose) continue;
   OccupiedCells.FindOrAdd(Cell).Add(Position);
-  const float Scale=Random.FRandRange(MinScale,MaxScale);
+  const float Scale=Random.FRandRange(MinScale,MaxScale)*EcologyScale;
   const float Yaw=FMath::DegreesToRadians(Random.FRandRange(0.0f,360.0f));
   const FQuat AlignToGround=FQuat::FindBetweenNormals(FVector::UpVector,GroundNormal);
   const FQuat RandomYaw(FVector::UpVector,Yaw);
@@ -111,5 +124,5 @@ void AHKProceduralForest::GenerateForest()
    ++PumpkinCount;
   }
  }
- UE_LOG(LogTemp,Log,TEXT("HK Forest: seed %d generated %d trees, %d rocks and %d pumpkins from %d candidates."),Seed,TreeCount,RockCount,PumpkinCount,InstanceCount);
+ UE_LOG(LogTemp,Log,TEXT("HK Forest: seed %d generated %d trees, %d rocks and %d pumpkins; %d sites rejected by ecology from %d candidates."),Seed,TreeCount,RockCount,PumpkinCount,EcologyRejected,InstanceCount);
 }

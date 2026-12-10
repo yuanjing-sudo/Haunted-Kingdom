@@ -103,7 +103,7 @@ validate_editor_script("Scripts/ue_editor/build_haunted_kingdom_pcg_advanced.py"
 validate_editor_script("Scripts/ue_editor/build_vertical_slice_map.py", (
     "L_HauntedKingdom_VerticalSlice","HKSequencePuzzleSwitch","HKCheckpointActor","HKPatrolPoint","NavMeshBoundsVolume"))
 validate_editor_script("Scripts/ue_editor/audit_environment_assets.py", (
-    "AssetRegistryHelpers","nanite_settings","body_setup","environment_asset_audit.csv"))
+    "EditorAssetLibrary","nanite_settings","body_setup","environment_asset_audit.csv"))
 
 for path in ("Docs/PRODUCTION_ENVIRONMENT_QUALITY_SYSTEM.md","Config/DefaultScalability.ini",
              "Docs/FOREST_ECOLOGY_SIMULATION.md", "Source/HauntedKingdom/Private/Tests/HKForestEcologyTests.cpp"):
@@ -119,6 +119,7 @@ try:
         if token not in ecology: errors.append(f"Ecology subsystem missing {token}.")
     if "EvaluateSite(Position)" not in forest: errors.append("Procedural forest is not connected to ecology site evaluation.")
     wind_response = fetch(RAW + "Source/HauntedKingdom/Private/HKWindResponseComponent.cpp").decode("utf-8")
+    wind_response += fetch(RAW + "Source/HauntedKingdom/Public/HKWindResponseComponent.h").decode("utf-8")
     if "SetTargetComponent" not in wind_response: errors.append("Wind response component cannot be assigned to generated foliage.")
     for token in ("HK_WindDirection","HK_WindStrength","HK_WindGust","HK_WindTurbulence","HK_WindTime"):
         if token not in wind_response: errors.append(f"Wind response parameter missing: {token}")
