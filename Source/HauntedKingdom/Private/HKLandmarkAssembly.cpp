@@ -10,6 +10,7 @@
 AHKLandmarkAssembly::AHKLandmarkAssembly()
 {
     PrimaryActorTick.bCanEverTick = false;
+    Tags.AddUnique(TEXT("PCG_BiomeExclusion"));
     SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("LandmarkRoot"));
     SetRootComponent(SceneRoot);
     ProceduralDressingBounds = CreateDefaultSubobject<UBoxComponent>(TEXT("ProceduralDressingBounds"));
@@ -96,6 +97,7 @@ void AHKLandmarkAssembly::BuildProtectedZones()
         Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Box->SetGenerateOverlapEvents(false);
         Box->ComponentTags.Add(TEXT("HK.PCG.Exclusion"));
+        Box->ComponentTags.Add(TEXT("BiomeExclusion"));
         if (!Zone.ZoneId.IsNone()) Box->ComponentTags.Add(Zone.ZoneId);
         Box->SetupAttachment(SceneRoot);
         Box->SetRelativeTransform(Zone.RelativeTransform);
