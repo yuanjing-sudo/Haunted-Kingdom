@@ -113,11 +113,14 @@ try:
     profile = fetch(RAW + "Source/HauntedKingdom/Private/HKForestSpeciesProfile.cpp").decode("utf-8")
     ecology = fetch(RAW + "Source/HauntedKingdom/Private/HKForestEcologySubsystem.cpp").decode("utf-8")
     forest = fetch(RAW + "Source/HauntedKingdom/Private/HKProceduralForest.cpp").decode("utf-8")
+    forest_header = fetch(RAW + "Source/HauntedKingdom/Public/HKProceduralForest.h").decode("utf-8")
     for token in ("EvaluateClimateSuitability","EvaluateWindStability"):
         if token not in profile: errors.append(f"Species profile implementation missing {token}.")
     for token in ("ApplyDisturbance","MaxCellsPerStep","FindRegion","SimulateCell"):
         if token not in ecology: errors.append(f"Ecology subsystem missing {token}.")
     if "EvaluateSite(Position)" not in forest: errors.append("Procedural forest is not connected to ecology site evaluation.")
+    for token in ("bUseEcologySimulation","MinimumEcologySuitability","WindResponse"):
+        if token not in forest_header: errors.append(f"Procedural forest header missing integration property: {token}")
     wind_response = fetch(RAW + "Source/HauntedKingdom/Private/HKWindResponseComponent.cpp").decode("utf-8")
     wind_response += fetch(RAW + "Source/HauntedKingdom/Public/HKWindResponseComponent.h").decode("utf-8")
     if "SetTargetComponent" not in wind_response: errors.append("Wind response component cannot be assigned to generated foliage.")

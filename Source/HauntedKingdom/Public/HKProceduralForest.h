@@ -40,4 +40,6 @@ protected:
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Ground",meta=(ClampMin="100")) float TraceStartHeight=5000.0f;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Ground",meta=(ClampMin="100")) float TraceDistance=12000.0f;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Ground",meta=(ClampMin="0",ClampMax="89")) float MaxSlopeDegrees=38.0f;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Ecology") bool bUseEcologySimulation=true;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Ecology",meta=(ClampMin="0.0",ClampMax="1.0")) float MinimumEcologySuitability=0.18f;
 };
