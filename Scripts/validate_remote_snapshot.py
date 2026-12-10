@@ -121,6 +121,24 @@ try:
 except Exception as exc:
     errors.append(f"Advanced PCG script syntax/integration validation failed: {exc}")
 
+
+# Validate the vertical-slice editor script syntax without importing Unreal modules.
+try:
+    import ast
+    vertical_slice = fetch(RAW + "Scripts/ue_editor/build_vertical_slice_map.py").decode("utf-8")
+    ast.parse(vertical_slice, filename="build_vertical_slice_map.py")
+    for required_token in (
+        "L_HauntedKingdom_VerticalSlice",
+        "HKSequencePuzzleSwitch",
+        "HKCheckpointActor",
+        "HKPatrolPoint",
+        "NavMeshBoundsVolume",
+    ):
+        if required_token not in vertical_slice:
+            errors.append(f"Vertical-slice map script missing required integration token: {required_token}")
+except Exception as exc:
+    errors.append(f"Vertical-slice map script syntax/integration validation failed: {exc}")
+
 if errors:
     print("Remote repository validation FAILED:")
     for error in errors:

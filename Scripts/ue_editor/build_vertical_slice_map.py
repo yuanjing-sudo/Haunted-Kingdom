@@ -98,6 +98,10 @@ def main():
     checkpoint = spawn(unreal.HKCheckpointActor, "Castle_Checkpoint", (-1250, -1300, 20))
     if checkpoint:
         set_if(checkpoint, "save_slot", "HauntedKingdom_Auto")
+        checkpoint_mesh = checkpoint.get_component_by_class(unreal.StaticMeshComponent)
+        if checkpoint_mesh:
+            checkpoint_mesh.set_static_mesh(unreal.EditorAssetLibrary.load_asset(BASIC_CYLINDER))
+            checkpoint_mesh.set_world_scale3d(unreal.Vector(1.2, 1.2, 1.1))
         blockout("Checkpoint_Pedestal", (-1250, -1300, 55), (1.2, 1.2, 1.1), BASIC_CYLINDER, False)
 
     key = spawn(unreal.HKPickupActor, "Castle_Key_Pickup", (-650, -250, 65))
