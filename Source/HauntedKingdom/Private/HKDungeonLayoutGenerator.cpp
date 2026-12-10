@@ -67,7 +67,10 @@ bool AHKDungeonLayoutGenerator::ValidateLayout()
         if (bRequireAllRoomsReachable && Visited.Num()!=Ids.Num())
         { UE_LOG(LogTemp,Error,TEXT("%d dungeon rooms are disconnected."),Ids.Num()-Visited.Num()); bValid=false; }
     }
-    UE_LOG(LogTemp,bValid?Display:Error,TEXT("Dungeon validation %s: %d rooms, %d links."),bValid?TEXT("PASSED"):TEXT("FAILED"),Rooms.Num(),Connections.Num());
+    if (bValid)
+        UE_LOG(LogTemp,Display,TEXT("Dungeon validation PASSED: %d rooms, %d links."),Rooms.Num(),Connections.Num());
+    else
+        UE_LOG(LogTemp,Error,TEXT("Dungeon validation FAILED: %d rooms, %d links."),Rooms.Num(),Connections.Num());
     return bValid;
 }
 void AHKDungeonLayoutGenerator::GenerateLayout()
