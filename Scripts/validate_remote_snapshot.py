@@ -147,3 +147,19 @@ if errors:
 
 print(f"Remote repository validation passed ({len(source_paths)} source files checked).")
 print("UnrealHeaderTool, UE 5.9 compilation, editor validation and packaging still require Unreal Engine.")
+
+
+# Validate the non-destructive UE asset audit without importing Unreal.
+try:
+    import ast
+    asset_audit = fetch(RAW + "Scripts/ue_editor/audit_environment_assets.py").decode("utf-8")
+    ast.parse(asset_audit, filename="audit_environment_assets.py")
+    for required_token in ("AssetRegistryHelpers", "nanite_settings", "body_setup", "environment_asset_audit.csv"):
+        if required_token not in asset_audit:
+            errors.append(f"Environment asset audit missing required integration token: {required_token}")
+except Exception as exc:
+    errors.append(f"Environment asset audit syntax/integration validation failed: {exc}")
+
+for required_path in ("Docs/PRODUCTION_ENVIRONMENT_QUALITY_SYSTEM.md", "Config/DefaultScalability.ini"):
+    if required_path not in files:
+        errors.append(f"Required production-quality file missing: {required_path}")
