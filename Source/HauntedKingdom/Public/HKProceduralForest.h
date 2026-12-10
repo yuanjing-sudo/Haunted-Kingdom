@@ -4,6 +4,7 @@
 #include "HKProceduralForest.generated.h"
 class UHierarchicalInstancedStaticMeshComponent;
 class USplineComponent;
+class UHKWindResponseComponent;
 UCLASS()
 class HAUNTEDKINGDOM_API AHKProceduralForest:public AActor
 {
@@ -18,6 +19,7 @@ protected:
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly,Category="Generation") TObjectPtr<UHierarchicalInstancedStaticMeshComponent> Rocks;
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly,Category="Generation") TObjectPtr<UHierarchicalInstancedStaticMeshComponent> Pumpkins;
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly,Category="Generation|Navigation") TObjectPtr<USplineComponent> NavigationTrail;
+ UPROPERTY(VisibleAnywhere,BlueprintReadOnly,Category="Generation|Wind") TObjectPtr<UHKWindResponseComponent> WindResponse;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Meshes") TObjectPtr<UStaticMesh> TreeMesh;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Meshes") TObjectPtr<UStaticMesh> RockMesh;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Generation|Meshes") TObjectPtr<UStaticMesh> PumpkinMesh;

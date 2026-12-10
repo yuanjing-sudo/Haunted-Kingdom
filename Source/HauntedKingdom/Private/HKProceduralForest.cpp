@@ -16,6 +16,8 @@ AHKProceduralForest::AHKProceduralForest()
  Pumpkins->SetupAttachment(SceneRoot);
  NavigationTrail=CreateDefaultSubobject<USplineComponent>(TEXT("NavigationTrail"));
  NavigationTrail->SetupAttachment(SceneRoot);
+ WindResponse=CreateDefaultSubobject<UHKWindResponseComponent>(TEXT("ForestWindResponse"));
+ WindResponse->SetTargetComponent(Trees);
  NavigationTrail->SetMobility(EComponentMobility::Static);
  Trees->SetMobility(EComponentMobility::Static);
  Rocks->SetMobility(EComponentMobility::Static);
