@@ -31,10 +31,6 @@ void UHKNoiseSubsystem::ReportNoise(AActor* Instigator, FVector Location, float 
         RecentStimuli.RemoveAt(0, RecentStimuli.Num() - 256, EAllowShrinking::No);
     OnNoise.Broadcast(Stimulus);
 }
-void UHKNoiseSubsystem::ReportActorNoise(AActor* Instigator, FVector Location, float Loudness, float Radius, EHKNoiseKind Kind, FName Tag)
-{
-    if (IsValid(Instigator)) ReportNoise(Instigator, Location, Loudness, Radius, Kind, Tag);
-}
 void UHKNoiseSubsystem::ReportActorNoise(AActor* Instigator, float Loudness, float Radius, EHKNoiseKind Kind, FName Tag)
 {
     if (IsValid(Instigator)) ReportNoise(Instigator, Instigator->GetActorLocation(), Loudness, Radius, Kind, Tag);
