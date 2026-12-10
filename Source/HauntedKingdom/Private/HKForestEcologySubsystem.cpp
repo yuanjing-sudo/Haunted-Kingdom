@@ -186,6 +186,7 @@ FHKForestSiteSample UHKForestEcologySubsystem::BuildSample(const FVector& Positi
     Result.bHasEcologyData=true;
     float EffectiveMoisture=Cell.Moisture;
     float Corruption=0.0f;
+    float BiomeVegetationHealth=1.0f;
     float TemperatureC=10.0f;
     if (const UHKWorldSimulationSubsystem* WorldSim=GetWorld()?GetWorld()->GetSubsystem<UHKWorldSimulationSubsystem>():nullptr)
     {
@@ -196,10 +197,13 @@ FHKForestSiteSample UHKForestEcologySubsystem::BuildSample(const FVector& Positi
         {
             EffectiveMoisture=FMath::Lerp(Cell.Moisture,BiomeState.Moisture,0.28f);
             Corruption=BiomeState.Corruption;
+            BiomeVegetationHealth=BiomeState.VegetationHealth;
         }
     }
     Result.SoilMoisture=EffectiveMoisture;Result.SoilNutrients=Cell.Nutrients;
     Result.CanopyCover=Cell.Canopy;Result.Health=Cell.Health;
+    Result.Corruption=Corruption;Result.BiomeVegetationHealth=BiomeVegetationHealth;
+    Result.VegetationDensityScale=FMath::Clamp(BiomeVegetationHealth*(1.0f-Corruption*0.72f),0.06f,1.0f);
     if (UHKHydrologySubsystem* Hydrology = GetWorld() ? GetWorld()->GetSubsystem<UHKHydrologySubsystem>() : nullptr)
     {
         const FHKHydrologySample Water = Hydrology->SampleExistingAt(Position);
@@ -227,7 +231,8 @@ FHKForestSiteSample UHKForestEcologySubsystem::BuildSample(const FVector& Positi
     if (UHKHydrologySubsystem* Hydrology = GetWorld() ? GetWorld()->GetSubsystem<UHKHydrologySubsystem>() : nullptr)
         FloodPenalty = 1.0f - Hydrology->SampleExistingAt(Position).FloodRisk * 0.28f;
     Result.Suitability=BestScore*FMath::Lerp(0.55f,1.0f,Result.WindStability)*
-        FMath::Lerp(1.0f,0.68f,Corruption)*FMath::Lerp(0.65f,1.0f,Cell.Health)*FloodPenalty;
+        FMath::Lerp(1.0f,0.68f,Corruption)*FMath::Lerp(0.65f,1.0f,Cell.Health)*
+        FMath::Lerp(0.35f,1.0f,BiomeVegetationHealth)*FloodPenalty;
     Result.VegetationScale=FMath::Lerp(BestProfile->ScaleRange.X,BestProfile->ScaleRange.Y,FMath::Clamp(Cell.Biomass,0.0f,1.0f));
     return Result;
 }

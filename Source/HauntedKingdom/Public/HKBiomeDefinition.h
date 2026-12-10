@@ -45,4 +45,13 @@ public:
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Audio")
     TObjectPtr<USoundBase> AmbientSound;
+
+    static float EvaluateEcologicalDensityScale(float VegetationHealth, float Corruption, float Moisture, float SiteSuitability)
+    {
+        const float HealthFactor = FMath::Lerp(0.32f, 1.0f, FMath::Clamp(VegetationHealth, 0.0f, 1.0f));
+        const float CorruptionFactor = 1.0f - FMath::Clamp(Corruption, 0.0f, 1.0f) * 0.72f;
+        const float MoistureFactor = FMath::Lerp(0.84f, 1.04f, FMath::Clamp(Moisture, 0.0f, 1.0f));
+        const float SiteFactor = FMath::Lerp(0.38f, 1.0f, FMath::Clamp(SiteSuitability, 0.0f, 1.0f));
+        return FMath::Clamp(HealthFactor * CorruptionFactor * MoistureFactor * SiteFactor, 0.06f, 1.12f);
+    }
 };

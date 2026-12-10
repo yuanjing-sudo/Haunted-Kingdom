@@ -8,6 +8,7 @@
 #include "UObject/UObjectGlobals.h"
 #include "HKBiomeDefinition.h"
 #include "HKWorldSimulationSubsystem.h"
+#include "HKForestEcologySubsystem.h"
 
 AHKBiomeRegionActor::AHKBiomeRegionActor()
 {
@@ -49,10 +50,61 @@ void AHKBiomeRegionActor::BeginPlay()
                 Simulation->RegisterBiome(BiomeDefinition->BiomeId, 0.52f, 0.0f);
         }
     }
-    if (BiomeDefinition && BiomeDefinition->bGenerateAtRuntime) GenerateBiome();
+    if (BiomeDefinition && BiomeDefinition->bGenerateAtRuntime)
+    {
+        RefreshEcologicalGeneration();
+        if (bUseEcologyDrivenDensity && GetWorld())
+            GetWorld()->GetTimerManager().SetTimer(EcologyRefreshTimer, this, &AHKBiomeRegionActor::RefreshEcologicalGeneration, FMath::Clamp(EcologyRefreshIntervalSeconds, 10.0f, 600.0f), true);
+    }
+}
+void AHKBiomeRegionActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    if (UWorld* World = GetWorld()) World->GetTimerManager().ClearTimer(EcologyRefreshTimer);
+    Super::EndPlay(EndPlayReason);
+}
+float AHKBiomeRegionActor::CalculateEcologicalDensityScale() const
+{
+    if (!BiomeDefinition || !GetWorld()) return 1.0f;
+    float Health = 1.0f, Corruption = 0.0f, Moisture = 0.5f;
+    if (const UHKWorldSimulationSubsystem* Simulation = GetWorld()->GetSubsystem<UHKWorldSimulationSubsystem>())
+    {
+        FHKBiomeEcologyState State;
+        if (Simulation->GetBiomeState(BiomeDefinition->BiomeId, State))
+        { Health = State.VegetationHealth; Corruption = State.Corruption; Moisture = State.Moisture; }
+    }
+    float SiteSuitability = 1.0f;
+    if (UHKForestEcologySubsystem* Ecology = GetWorld()->GetSubsystem<UHKForestEcologySubsystem>())
+    {
+        const int32 Resolution = FMath::Clamp(EcologySampleGridResolution, 1, 5);
+        const FVector Extent = RegionBounds ? RegionBounds->GetScaledBoxExtent() : FVector(1000.0f);
+        float Total = 0.0f; int32 Count = 0;
+        for (int32 Y = 0; Y < Resolution; ++Y) for (int32 X = 0; X < Resolution; ++X)
+        {
+            const float U = (static_cast<float>(X) + 0.5f) / Resolution * 2.0f - 1.0f;
+            const float V = (static_cast<float>(Y) + 0.5f) / Resolution * 2.0f - 1.0f;
+            const FVector Point = GetActorLocation() + GetActorRightVector() * (U * Extent.X * 0.8f) + GetActorForwardVector() * (V * Extent.Y * 0.8f);
+            const FHKForestSiteSample Sample = Ecology->EvaluateSite(Point);
+            if (Sample.bHasEcologyData) { Total += Sample.Suitability; ++Count; }
+        }
+        if (Count > 0) SiteSuitability = Total / static_cast<float>(Count);
+    }
+    return UHKBiomeDefinition::EvaluateEcologicalDensityScale(Health, Corruption, Moisture, SiteSuitability);
+}
+void AHKBiomeRegionActor::RefreshEcologicalGeneration()
+{
+    if (!BiomeDefinition || !BiomeDefinition->bGenerateAtRuntime) return;
+    const float Scale = FMath::Clamp(bUseEcologyDrivenDensity ? CalculateEcologicalDensityScale() : 1.0f, 0.06f, 1.12f);
+    if (LastEcologicalDensityScale >= 0.0f && FMath::Abs(Scale - LastEcologicalDensityScale) < FMath::Max(0.01f, EcologyRegenerationThreshold)) return;
+    LastEcologicalDensityScale = Scale;
+    ApplyBiomeConfiguration(Scale);
+    if (PCGComponent)
+    {
+        PCGComponent->Generate(true);
+        UE_LOG(LogTemp, Log, TEXT("HK Biome: regenerated %s at ecological density %.2f."), *GetName(), Scale);
+    }
 }
 
-void AHKBiomeRegionActor::ApplyBiomeConfiguration()
+void AHKBiomeRegionActor::ApplyBiomeConfiguration(float EcologicalDensityScale)
 {
     if (!PCGComponent || !BiomeDefinition || !BiomeDefinition->GenerationGraph)
     {
@@ -61,7 +113,7 @@ void AHKBiomeRegionActor::ApplyBiomeConfiguration()
 
     // Never edit the shared Data Asset graph: two regions can use the same
     // biome definition but have different density multipliers and seeds.
-    const float SafeDensityMultiplier = FMath::Clamp(BiomeDefinition->DensityMultiplier, 0.0f, 4.0f);
+    const float SafeDensityMultiplier = FMath::Clamp(BiomeDefinition->DensityMultiplier * FMath::Clamp(EcologicalDensityScale, 0.06f, 1.12f), 0.0f, 4.0f);
     const bool bNeedsRuntimeClone = !RuntimeGraph ||
         RuntimeGraphSource != BiomeDefinition->GenerationGraph ||
         !FMath::IsNearlyEqual(RuntimeAppliedDensityMultiplier, SafeDensityMultiplier);

@@ -76,13 +76,15 @@ void AHKProceduralForest::GenerateForest()
    GroundNormal=GroundHit.ImpactNormal;
   }
   float EcologyScale=1.0f;
+  float GroundVegetationDensity=1.0f;
   if(Ecology)
   {
    const FHKForestSiteSample Site=Ecology->EvaluateSite(Position);
    if(Site.bHasEcologyData)
    {
     if(Site.Suitability<MinimumEcologySuitability){++EcologyRejected;continue;}
-    EcologyScale=Site.VegetationScale;
+    EcologyScale=Site.VegetationScale*Site.VegetationDensityScale;
+    GroundVegetationDensity=Site.VegetationDensityScale;
    }
   }
   const FIntPoint Cell(FMath::FloorToInt(Position.X/CellSize),FMath::FloorToInt(Position.Y/CellSize));
@@ -115,7 +117,7 @@ void AHKProceduralForest::GenerateForest()
    Rocks->AddInstanceWorldSpace(FTransform(RockRotation,RockPosition,FVector(RockScale)));
    ++RockCount;
   }
-  if(PumpkinMesh&&Random.FRand()<PumpkinChance)
+  if(PumpkinMesh&&Random.FRand()<PumpkinChance*GroundVegetationDensity)
   {
    const FVector PumpkinPosition=Position+FVector(Random.FRandRange(-120,120),Random.FRandRange(-120,120),8);
    const float PumpkinScale=Random.FRandRange(0.7f,1.25f);

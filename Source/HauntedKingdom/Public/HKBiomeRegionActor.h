@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "TimerManager.h"
 #include "HKBiomeRegionActor.generated.h"
 
 class UBoxComponent;
@@ -31,6 +32,7 @@ public:
 protected:
     virtual void OnConstruction(const FTransform& Transform) override;
     virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
     TObjectPtr<UBoxComponent> RegionBounds;
@@ -54,9 +56,15 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Biome|Bounds", meta=(ClampMin="100.0"))
     FVector RegionExtent = FVector(5000.0, 5000.0, 1500.0);
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Biome|Generation")
-    bool bGenerateInEditor = false;
-
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Biome|Generation") bool bGenerateInEditor = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Biome|Ecology") bool bUseEcologyDrivenDensity = true;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Biome|Ecology", meta=(ClampMin="10.0", ClampMax="600.0")) float EcologyRefreshIntervalSeconds = 60.0f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Biome|Ecology", meta=(ClampMin="0.01", ClampMax="0.5")) float EcologyRegenerationThreshold = 0.10f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Biome|Ecology", meta=(ClampMin="1", ClampMax="5")) int32 EcologySampleGridResolution = 3;
 private:
-    void ApplyBiomeConfiguration();
+    FTimerHandle EcologyRefreshTimer;
+    float LastEcologicalDensityScale = -1.0f;
+    void RefreshEcologicalGeneration();
+    float CalculateEcologicalDensityScale() const;
+    void ApplyBiomeConfiguration(float EcologicalDensityScale = 1.0f);
 };

@@ -17,6 +17,9 @@ struct FHKForestSiteSample
     UPROPERTY(BlueprintReadOnly, Category="Ecology") float VegetationScale = 1.0f;
     UPROPERTY(BlueprintReadOnly, Category="Ecology") float WindStability = 1.0f;
     UPROPERTY(BlueprintReadOnly, Category="Ecology") float Health = 1.0f;
+    UPROPERTY(BlueprintReadOnly, Category="Ecology") float Corruption = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="Ecology") float BiomeVegetationHealth = 1.0f;
+    UPROPERTY(BlueprintReadOnly, Category="Ecology") float VegetationDensityScale = 1.0f;
 };
 USTRUCT()
 struct FHKForestCellState

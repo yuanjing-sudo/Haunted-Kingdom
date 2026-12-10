@@ -132,7 +132,7 @@ validate_editor_script("Scripts/ue_editor/build_haunted_kingdom_pcg_advanced.py"
     "PCGSubgraphSettings","PCGLandscapeLayerSamplerSettings","LANDSCAPE_LAYER_BY_BIOME","CLUSTER_RECIPES"))
 try:
     biome_actor = fetch(RAW + "Source/HauntedKingdom/Private/HKBiomeRegionActor.cpp").decode("utf-8")
-    for token in ("HashCombine(BiomeHash, RegionHash)", "GetActorLocation()", "PointsPerSquaredMeter", "DuplicateObject<UPCGGraph>"):
+    for token in ("HashCombine(BiomeHash, RegionHash)", "GetActorLocation()", "PointsPerSquaredMeter", "DuplicateObject<UPCGGraph>", "CalculateEcologicalDensityScale", "EcologyRegenerationThreshold", "PCGComponent->Generate(true)"):
         if token not in biome_actor: errors.append(f"Biome PCG deterministic generation integration missing {token}.")
 except Exception as exc:
     errors.append(f"Biome PCG deterministic generation validation failed: {exc}")
@@ -248,7 +248,7 @@ try:
     if "float EffectiveMoisture" not in initializer or "float EffectiveColdStress" not in initializer:
         errors.append("Forest ecology initialization references climate variables before declaration.")
     tests = fetch(RAW + "Source/HauntedKingdom/Private/Tests/HKForestEcologyTests.cpp").decode("utf-8")
-    for token in ("ClimateSuitability","WindStability","IMPLEMENT_SIMPLE_AUTOMATION_TEST"):
+    for token in ("ClimateSuitability","WindStability","PCGDensityRespondsToLivingWorld","EvaluateEcologicalDensityScale","IMPLEMENT_SIMPLE_AUTOMATION_TEST"):
         if token not in tests: errors.append(f"Forest ecology automation test missing: {token}")
     living_tests = fetch(RAW + "Source/HauntedKingdom/Private/Tests/HKLivingWorldTests.cpp").decode("utf-8")
     if "Suitable habitat outranks severely degraded habitat" not in living_tests:
