@@ -156,3 +156,8 @@ The Geometry Scripting plugin is enabled for editor-time mesh authoring workflow
 ## Authored dungeon topology and validation
 
 The new AHKDungeonLayoutGenerator lets level designers author multi-route castle interiors, crypts and secret passages as stable room IDs and connection data. It validates room IDs and bounds, connection endpoints, locked-door key IDs, entrance/exit existence and graph reachability, then generates semantic room/corridor volumes plus room, encounter and door anchors for downstream level scripting and PCG. It deliberately does not pretend these markers are finished architecture or navmesh. See [Docs/DUNGEON_LAYOUT_PIPELINE.md](Docs/DUNGEON_LAYOUT_PIPELINE.md).
+
+
+## Forest navigation and interactive tree physics
+
+The forest generator now supports authored navigation-trail splines with configurable foliage clearance, spatial-hash tree spacing, collision and navigation relevance settings, deterministic ground projection and slope filtering. A separate `AHKInteractiveTree` actor supports damage/impact-driven Chaos falling and optional regrowth. Keep dense HISM forests static and reserve dynamic physics trees for deliberate interaction points. Runtime navigation updates require a correctly configured dynamic Recast Nav Mesh. See [Docs/FOREST_NAVIGATION_PHYSICS.md](Docs/FOREST_NAVIGATION_PHYSICS.md).
