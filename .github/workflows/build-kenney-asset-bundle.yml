@@ -2,6 +2,11 @@ name: Build Kenney CC0 asset bundle
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'Scripts/kenney_cc0_asset_manifest.csv'
+      - 'Scripts/download_kenney_cc0_bundle.py'
+      - '.github/workflows/build-kenney-asset-bundle.yml'
 
 permissions:
   contents: read

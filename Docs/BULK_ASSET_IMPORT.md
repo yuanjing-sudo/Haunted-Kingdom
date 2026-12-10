@@ -12,6 +12,8 @@ The complete library is a **source pool**, not a recommendation to place all 4,8
 
 ### GitHub Actions
 
+A push that changes the manifest, downloader or this workflow automatically builds the asset bundle. You can also run it manually:
+
 1. Open the repository's **Actions** tab.
 2. Select **Build Kenney CC0 asset bundle**.
 3. Run the workflow on `main`.
