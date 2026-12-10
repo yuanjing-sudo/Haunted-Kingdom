@@ -233,11 +233,68 @@ def make_graph(asset_name, biome_name, biome_tokens, seed):
     log("Saved " + asset_path)
     return graph
 
+
+def make_spline_dressing_graph():
+    """Create a reusable spline-driven graph for walls, fences and path dressing.
+
+    Feed spline data to this graph through a PCG component/input. The spline
+    sampler turns the path into points; transform variation prevents perfectly
+    mechanical repetition; weighted spawning chooses imported modular pieces.
+    """
+    asset_name = "PCG_Spline_Dressing"
+    asset_path = ROOT + "/" + asset_name
+    if unreal.EditorAssetLibrary.does_asset_exist(asset_path):
+        unreal.EditorAssetLibrary.delete_asset(asset_path)
+    graph = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+        asset_name, ROOT, unreal.PCGGraph, unreal.PCGGraphFactory()
+    )
+    if not graph:
+        raise RuntimeError("Could not create " + asset_path)
+    safe_set(graph, "category", "Haunted Kingdom/Infrastructure")
+    safe_set(graph, "description",
+             "Spline-driven modular dressing for castle walls, fences, paths and bridges.")
+    safe_set(graph, "use_hierarchical_generation", True)
+    input_node = graph.get_input_node()
+    output_node = graph.get_output_node()
+
+    spline_cls = getattr(unreal, "PCGSplineSamplerSettings", None)
+    if not spline_cls:
+        log("PCGSplineSamplerSettings is unavailable; skipping spline graph.")
+        unreal.EditorAssetLibrary.delete_asset(asset_path)
+        return None
+
+    sampler_node, sampler = graph.add_node_of_type(spline_cls)
+    sampler_node.set_node_position(-420, 0)
+    connect(graph, input_node, sampler_node)
+
+    transform_node, transform = graph.add_node_of_type(unreal.PCGTransformPointsSettings)
+    safe_set(transform, "rotation_min", unreal.Rotator(0.0, -4.0, 0.0))
+    safe_set(transform, "rotation_max", unreal.Rotator(0.0, 4.0, 0.0))
+    safe_set(transform, "scale_min", unreal.Vector(0.94, 0.94, 0.94))
+    safe_set(transform, "scale_max", unreal.Vector(1.06, 1.06, 1.06))
+    safe_set(transform, "uniform_scale", True)
+    safe_set(transform, "seed", 92831)
+    transform_node.set_node_position(-100, 0)
+    connect(graph, sampler_node, transform_node)
+
+    spawner_node, spawner = graph.add_node_of_type(unreal.PCGStaticMeshSpawnerSettings)
+    infrastructure_tokens = ("fence", "wall", "pillar", "arch", "stone", "torch", "lantern", "bridge", "rail")
+    meshes = discover_meshes(infrastructure_tokens, infrastructure_tokens)
+    count = configure_weighted_spawner(spawner, meshes, 92831)
+    spawner_node.set_node_position(220, 0)
+    connect(graph, transform_node, spawner_node)
+    connect(graph, spawner_node, output_node)
+    graph.force_notification_for_editor()
+    unreal.EditorAssetLibrary.save_loaded_asset(graph)
+    log("Spline dressing graph saved with %d mesh choices: %s" % (count, asset_path))
+    return graph
+
 def main():
     if not unreal.EditorAssetLibrary.does_directory_exist(ROOT):
         unreal.EditorAssetLibrary.make_directory(ROOT)
     for index, (name, tokens) in enumerate(BIOMES):
         make_graph("PCG_" + name, name, tokens, 73129 + index * 7919)
+    make_spline_dressing_graph()
     unreal.EditorAssetLibrary.save_directory(ROOT, only_if_is_dirty=False, recursive=True)
     log("Six layered biome graphs created. Assign them to bounded HKBiomeRegionActor instances and generate.")
 
